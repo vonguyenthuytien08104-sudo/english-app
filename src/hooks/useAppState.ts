@@ -1,0 +1,411 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getTrackWeeks, SIX_MONTH_WEEKS } from '../data/curriculum';
+import { supabase } from '../lib/supabase';
+import type {
+  AppState,
+  CurriculumTrack,
+  DailyGoalMinutes,
+  QuizAttempt,
+  SkillKey,
+  SpeechRate,
+  ViewMode,
+  WeekRecord,
+  WeekUnit,
+} from '../types/learning';
+
+const STORAGE_KEY = 'englishforme_state_v1';
+
+export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
+
+const EMPTY_WEEK_RECORD: WeekRecord = {
+  passed: false,
+  bestScore: null,
+  attempts: 0,
+  lastPracticedAt: null,
+  skillsDone: {
+    reading: false,
+    listening: false,
+    speaking: false,
+    writing: false,
+  },
+};
+
+function createInitialState(): AppState {
+  return {
+    weekRecords: {},
+    quizHistory: [],
+    settings: {
+      showIPA: true,
+      speechRate: 0.75,
+      dailyGoalMinutes: 30,
+      viewMode: 'grid',
+      previewUnlockAll: false,
+    },
+    streakCount: 0,
+  };
+}
+
+function loadLocalState(): AppState {
+  const base = createInitialState();
+  if (typeof window === 'undefined') return base;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<AppState>;
+    return {
+      weekRecords:
+        parsed.weekRecords && typeof parsed.weekRecords === 'object' ? parsed.weekRecords : {},
+      quizHistory: Array.isArray(parsed.quizHistory) ? parsed.quizHistory : [],
+      settings: {
+        showIPA:
+          typeof parsed.settings?.showIPA === 'boolean'
+            ? parsed.settings.showIPA
+            : base.settings.showIPA,
+        speechRate: parsed.settings?.speechRate === 1.0 ? 1.0 : 0.75,
+        dailyGoalMinutes: parsed.settings?.dailyGoalMinutes === 50 ? 50 : 30,
+        viewMode: parsed.settings?.viewMode === 'list' ? 'list' : 'grid',
+        previewUnlockAll: Boolean(parsed.settings?.previewUnlockAll),
+      },
+      streakCount: typeof parsed.streakCount === 'number' ? parsed.streakCount : 0,
+    };
+  } catch {
+    return base;
+  }
+}
+
+function computeCloudSummary(appState: AppState) {
+  const unlockedWeeks: number[] = [1];
+  let currentWeek = 1;
+
+  for (const w of SIX_MONTH_WEEKS) {
+    if (w.weekNumber > 1) {
+      const prev = SIX_MONTH_WEEKS[w.weekNumber - 2];
+      if (appState.weekRecords[prev.id]?.passed) {
+        unlockedWeeks.push(w.weekNumber);
+      }
+    }
+  }
+
+  const firstUnpassed = SIX_MONTH_WEEKS.find((w) => !appState.weekRecords[w.id]?.passed);
+  currentWeek = firstUnpassed ? firstUnpassed.weekNumber : SIX_MONTH_WEEKS.length;
+
+  return { currentWeek, unlockedWeeks };
+}
+
+interface CloudProgressRow {
+  user_id: string;
+  display_name: string | null;
+  current_week: number;
+  unlocked_weeks: number[];
+  week_records: Record<string, WeekRecord> | null;
+  quiz_history: QuizAttempt[] | null;
+  streak_count: number;
+  daily_goal_minutes: number;
+  settings: Partial<AppState['settings']> | null;
+}
+
+export function useAppState(userId: string | null, displayName: string) {
+  const [state, setState] = useState<AppState>(loadLocalState);
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(userId ? 'syncing' : 'local');
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  const hydratedUserIdRef = useRef<string | null>(null);
+  const stateRef = useRef<AppState>(state);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  const pushStateToSupabase = useCallback(
+    async (uid: string, name: string, snapshot: AppState) => {
+      if (!supabase) return;
+      setSyncStatus('syncing');
+      setSyncError(null);
+
+      const { currentWeek, unlockedWeeks } = computeCloudSummary(snapshot);
+
+      const { error } = await supabase.from('user_progress').upsert(
+        {
+          user_id: uid,
+          display_name: name,
+          current_week: currentWeek,
+          unlocked_weeks: unlockedWeeks,
+          week_records: snapshot.weekRecords,
+          quiz_history: snapshot.quizHistory,
+          streak_count: snapshot.streakCount,
+          daily_goal_minutes: snapshot.settings.dailyGoalMinutes,
+          settings: snapshot.settings,
+        },
+        { onConflict: 'user_id' }
+      );
+
+      if (error) {
+        setSyncStatus('error');
+        setSyncError('Chưa lưu được lên Supabase (hãy kiểm tra đã chạy SQL tạo bảng user_progress).');
+      } else {
+        setSyncStatus('synced');
+      }
+    },
+    []
+  );
+
+  // Save to LocalStorage whenever state changes
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore
+    }
+  }, [state]);
+
+  // Auto-load progress from Supabase when user logs in
+  useEffect(() => {
+    if (!userId || !supabase) {
+      hydratedUserIdRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    hydratedUserIdRef.current = null;
+
+    const loadCloud = async () => {
+      setSyncStatus('syncing');
+      setSyncError(null);
+
+      const { data, error } = await supabase!
+        .from('user_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle<CloudProgressRow>();
+
+      if (cancelled) return;
+
+      if (error) {
+        setSyncStatus('error');
+        setSyncError('Không tải được tiến độ đám mây (hãy chạy mã SQL tạo bảng user_progress).');
+        hydratedUserIdRef.current = userId;
+        return;
+      }
+
+      if (data) {
+        const base = createInitialState();
+        const cloudState: AppState = {
+          weekRecords: data.week_records && typeof data.week_records === 'object' ? data.week_records : {},
+          quizHistory: Array.isArray(data.quiz_history) ? data.quiz_history : [],
+          streakCount: typeof data.streak_count === 'number' ? data.streak_count : 0,
+          settings: {
+            showIPA:
+              typeof data.settings?.showIPA === 'boolean'
+                ? data.settings.showIPA
+                : base.settings.showIPA,
+            speechRate: data.settings?.speechRate === 1.0 ? 1.0 : 0.75,
+            dailyGoalMinutes: data.daily_goal_minutes === 50 ? 50 : 30,
+            viewMode: data.settings?.viewMode === 'list' ? 'list' : 'grid',
+            previewUnlockAll: Boolean(data.settings?.previewUnlockAll),
+          },
+        };
+        setState(cloudState);
+        hydratedUserIdRef.current = userId;
+        setSyncStatus('synced');
+      } else {
+        // Brand new account: persist current state (e.g. from guest trial) as their initial cloud row
+        hydratedUserIdRef.current = userId;
+        await pushStateToSupabase(userId, displayName, stateRef.current);
+      }
+    };
+
+    void loadCloud();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [displayName, pushStateToSupabase, userId]);
+
+  // Helper to update state & auto-sync to Supabase when signed in
+  const updateState = useCallback(
+    (updater: (prev: AppState) => AppState) => {
+      setState((prev) => {
+        const next = updater(prev);
+        if (next !== prev && userId && hydratedUserIdRef.current === userId) {
+          void pushStateToSupabase(userId, displayName, next);
+        }
+        return next;
+      });
+    },
+    [displayName, pushStateToSupabase, userId]
+  );
+
+  const getWeekRecord = useCallback(
+    (weekId: string): WeekRecord => state.weekRecords[weekId] ?? EMPTY_WEEK_RECORD,
+    [state.weekRecords]
+  );
+
+  const isWeekUnlocked = useCallback(
+    (week: WeekUnit): boolean => {
+      if (state.settings.previewUnlockAll) return true;
+      if (week.weekNumber === 1) return true;
+      const trackWeeks = getTrackWeeks(week.track);
+      const prevWeek = trackWeeks.find((w) => w.weekNumber === week.weekNumber - 1);
+      if (!prevWeek) return true;
+      return Boolean(state.weekRecords[prevWeek.id]?.passed);
+    },
+    [state.settings.previewUnlockAll, state.weekRecords]
+  );
+
+  const getCurrentWeek = useCallback(
+    (track: CurriculumTrack): WeekUnit => {
+      const weeks = getTrackWeeks(track);
+      for (const w of weeks) {
+        if (!state.weekRecords[w.id]?.passed) {
+          return w;
+        }
+      }
+      return weeks[weeks.length - 1];
+    },
+    [state.weekRecords]
+  );
+
+  const markWeekSkillDone = useCallback(
+    (weekId: string, skill: SkillKey) => {
+      updateState((prev) => {
+        const existing = prev.weekRecords[weekId] ?? {
+          ...EMPTY_WEEK_RECORD,
+          skillsDone: { ...EMPTY_WEEK_RECORD.skillsDone },
+        };
+        if (existing.skillsDone[skill]) return prev;
+        return {
+          ...prev,
+          weekRecords: {
+            ...prev.weekRecords,
+            [weekId]: {
+              ...existing,
+              lastPracticedAt: new Date().toISOString(),
+              skillsDone: {
+                ...existing.skillsDone,
+                [skill]: true,
+              },
+            },
+          },
+        };
+      });
+    },
+    [updateState]
+  );
+
+  const recordWeeklyQuiz = useCallback(
+    (week: WeekUnit, score: number) => {
+      const passed = score >= 70;
+      const nowIso = new Date().toISOString();
+
+      updateState((prev) => {
+        const existing = prev.weekRecords[week.id] ?? {
+          ...EMPTY_WEEK_RECORD,
+          skillsDone: { ...EMPTY_WEEK_RECORD.skillsDone },
+        };
+        const bestScore = existing.bestScore === null ? score : Math.max(existing.bestScore, score);
+        const newlyPassed = passed && !existing.passed;
+
+        return {
+          ...prev,
+          streakCount: newlyPassed ? prev.streakCount + 1 : prev.streakCount,
+          weekRecords: {
+            ...prev.weekRecords,
+            [week.id]: {
+              ...existing,
+              passed: existing.passed || passed,
+              bestScore,
+              attempts: existing.attempts + 1,
+              lastPracticedAt: nowIso,
+            },
+          },
+          quizHistory: [
+            {
+              id: `${week.id}-${Date.now()}`,
+              weekId: week.id,
+              weekLabel: `${week.track === 'advanced' ? 'Nâng cao · ' : ''}Tuần ${week.weekNumber}`,
+              titleVi: week.titleVi,
+              score,
+              passed,
+              dateIso: nowIso,
+            },
+            ...prev.quizHistory.slice(0, 49),
+          ],
+        };
+      });
+    },
+    [updateState]
+  );
+
+  const toggleShowIPA = useCallback(() => {
+    updateState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, showIPA: !prev.settings.showIPA },
+    }));
+  }, [updateState]);
+
+  const setSpeechRate = useCallback(
+    (rate: SpeechRate) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, speechRate: rate },
+      }));
+    },
+    [updateState]
+  );
+
+  const setDailyGoalMinutes = useCallback(
+    (minutes: DailyGoalMinutes) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, dailyGoalMinutes: minutes },
+      }));
+    },
+    [updateState]
+  );
+
+  const setViewMode = useCallback(
+    (viewMode: ViewMode) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, viewMode },
+      }));
+    },
+    [updateState]
+  );
+
+  const togglePreviewUnlockAll = useCallback(() => {
+    updateState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, previewUnlockAll: !prev.settings.previewUnlockAll },
+    }));
+  }, [updateState]);
+
+  const resetAllProgress = useCallback(() => {
+    updateState((prev) => ({
+      ...createInitialState(),
+      settings: {
+        ...prev.settings,
+        previewUnlockAll: false,
+      },
+    }));
+  }, [updateState]);
+
+  const effectiveSyncStatus: CloudSyncStatus = userId ? syncStatus : 'local';
+
+  return {
+    state,
+    syncStatus: effectiveSyncStatus,
+    syncError: userId ? syncError : null,
+    getWeekRecord,
+    isWeekUnlocked,
+    getCurrentWeek,
+    markWeekSkillDone,
+    recordWeeklyQuiz,
+    toggleShowIPA,
+    setSpeechRate,
+    setDailyGoalMinutes,
+    setViewMode,
+    togglePreviewUnlockAll,
+    resetAllProgress,
+  };
+}
