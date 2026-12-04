@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react';
 import { AlertCircle, Cloud, LogIn } from 'lucide-react';
 import { AiSpeakingView } from './components/AiSpeakingView';
 import { AuthScreen } from './components/AuthScreen';
+import { GrammarCenterView } from './components/GrammarCenterView';
 import { HistoryView } from './components/HistoryView';
 import { OverviewView } from './components/OverviewView';
+import { PlacementTestScreen } from './components/PlacementTestScreen';
+import { ReflexPracticeView } from './components/ReflexPracticeView';
 import { RoadmapView } from './components/RoadmapView';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
@@ -14,7 +17,7 @@ import { getTrackWeeks, SIX_MONTH_WEEKS } from './data/curriculum';
 import { SPECIALTY_TRACKS } from './data/specialties';
 import { useAppState } from './hooks/useAppState';
 import { useAuth } from './hooks/useAuth';
-import type { CurriculumTrack, NavSection, WeekUnit } from './types/learning';
+import type { CurriculumTrack, NavSection, PlacementResult, WeekUnit } from './types/learning';
 
 export function App() {
   const { user, displayName, loading: authLoading, isGuest, signIn, signUp, signOut, continueAsGuest } =
@@ -24,9 +27,12 @@ export function App() {
     state,
     syncStatus,
     syncError,
+    isCloudHydrating,
     getWeekRecord,
     isWeekUnlocked,
     getCurrentWeek,
+    savePlacementResult,
+    markGrammarDone,
     markWeekSkillDone,
     recordWeeklyQuiz,
     toggleShowIPA,
@@ -44,6 +50,7 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [retakePlacementOpen, setRetakePlacementOpen] = useState(false);
 
   const current6mWeek = getCurrentWeek('6month');
   const currentAdvWeek = getCurrentWeek('advanced');
@@ -83,6 +90,14 @@ export function App() {
     setActiveSection(track === '6month' ? 'roadmap-6m' : 'roadmap-adv');
   };
 
+  const handlePlacementComplete = (result: PlacementResult, targetSection: NavSection) => {
+    savePlacementResult(result);
+    setRetakePlacementOpen(false);
+    setSelectedWeek(null);
+    setActiveSection(targetSection);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const topBarTitle = useMemo(() => {
     if (selectedWeek) {
       return `${selectedWeek.track === 'advanced' ? 'Nâng cao · ' : ''}Tuần ${selectedWeek.weekNumber}: ${selectedWeek.titleVi}`;
@@ -92,6 +107,7 @@ export function App() {
     }
     const labels: Record<NavSection, string> = {
       overview: 'Tổng quan',
+      'grammar-center': 'Ngữ pháp & Ghép câu',
       'roadmap-6m': 'Lộ trình 6 tháng',
       'roadmap-adv': 'Lộ trình Nâng cao',
       'current-week': `Tuần ${current6mWeek.weekNumber} đang học`,
@@ -99,32 +115,47 @@ export function App() {
       'vocab-today': 'Ôn từ vựng hôm nay',
       'vocab-bank': 'Kho từ thông dụng',
       specialty: 'Chuyên ngành',
+      'reflex-practice': 'Luyện Phản xạ & Phát âm',
       'ai-speaking': 'Trợ lý AI Luyện nói',
     };
     return labels[activeSection];
   }, [activeSection, activeSpecialty, current6mWeek.weekNumber, selectedWeek]);
 
-  // Initial loading state while checking Supabase session
-  if (authLoading) {
+  // 1. Loading Auth or Cloud Progress
+  if (authLoading || (user && isCloudHydrating)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F8FC]">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-lg font-extrabold text-white shadow-sm">
             E
           </div>
-          <p className="mt-3 text-sm font-semibold text-slate-500">Đang tải tài khoản của bạn...</p>
+          <p className="mt-3 text-sm font-semibold text-slate-500">
+            {authLoading ? 'Đang kiểm tra tài khoản...' : 'Đang tải tiến độ học từ đám mây...'}
+          </p>
         </div>
       </div>
     );
   }
 
-  // First entry Auth Gate (allows Sign In, Sign Up, or "Học thử không cần tài khoản")
+  // 2. First entry Auth Screen
   if (!user && !isGuest) {
     return (
       <AuthScreen
         onSignIn={signIn}
         onSignUp={signUp}
         onContinueAsGuest={continueAsGuest}
+      />
+    );
+  }
+
+  // 3. Automatic Placement Test right after registering a new account (or when user clicks "Test lại")
+  if (!state.settings.placementResult || retakePlacementOpen) {
+    return (
+      <PlacementTestScreen
+        displayName={displayName}
+        canClose={Boolean(state.settings.placementResult)}
+        onClose={() => setRetakePlacementOpen(false)}
+        onComplete={handlePlacementComplete}
       />
     );
   }
@@ -136,11 +167,11 @@ export function App() {
 
   return (
     <div className="flex min-h-screen bg-[#F7F8FC] text-slate-900">
-      {/* Left Collapsible Sidebar */}
       <Sidebar
         activeSection={activeSection}
         activeSpecialtyId={activeSpecialtyId}
         currentWeekNumber={current6mWeek.weekNumber}
+        completedGrammarCount={state.settings.completedGrammarIds.length}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileMenuOpen}
         userEmail={user?.email ?? null}
@@ -155,7 +186,6 @@ export function App() {
         }}
       />
 
-      {/* Right Main Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar
           currentTitle={topBarTitle}
@@ -171,15 +201,14 @@ export function App() {
           onOpenSettings={() => setShowSettings(true)}
         />
 
-        {/* Guest Reminder Banner */}
         {!user && isGuest && (
           <div className="border-b border-amber-200/80 bg-amber-50/90 px-4 py-2.5 sm:px-6">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
               <div className="flex items-center gap-2 font-medium text-amber-950">
                 <Cloud className="h-4 w-4 shrink-0 text-amber-600" />
                 <span>
-                  Bạn đang ở chế độ <strong>Học thử</strong> (chỉ lưu tạm trên máy này). Hãy đăng
-                  nhập để giữ tiến độ và đồng bộ trên mọi thiết bị!
+                  Bạn đang ở chế độ <strong>Học thử</strong> (lưu tạm trên máy này). Đăng nhập để
+                  đồng bộ tiến độ lên đám mây!
                 </span>
               </div>
               <button
@@ -195,7 +224,6 @@ export function App() {
           </div>
         )}
 
-        {/* Cloud Sync Warning (e.g. if user_progress SQL hasn't been executed yet) */}
         {user && syncError && (
           <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5 sm:px-6">
             <div className="mx-auto flex max-w-6xl items-center gap-2 text-xs font-semibold text-rose-800">
@@ -234,9 +262,20 @@ export function App() {
               currentWeek={current6mWeek}
               dailyGoalMinutes={state.settings.dailyGoalMinutes}
               streakCount={state.streakCount}
+              placementResult={state.settings.placementResult}
+              completedGrammarCount={state.settings.completedGrammarIds.length}
               getWeekRecord={getWeekRecord}
               onStartCurrentWeek={() => handleOpenWeek(current6mWeek)}
+              onOpenPlacementTest={() => setRetakePlacementOpen(true)}
               onNavigate={handleSelectSection}
+            />
+          ) : activeSection === 'grammar-center' ? (
+            <GrammarCenterView
+              completedGrammarIds={state.settings.completedGrammarIds}
+              showIPA={state.settings.showIPA}
+              speechRate={state.settings.speechRate}
+              onSpeechRateChange={setSpeechRate}
+              onMarkGrammarDone={markGrammarDone}
             />
           ) : activeSection === 'roadmap-6m' || activeSection === 'roadmap-adv' ? (
             <RoadmapView
@@ -282,6 +321,12 @@ export function App() {
               onSpeechRateChange={setSpeechRate}
               onBack={() => handleSelectSection('roadmap-6m')}
             />
+          ) : activeSection === 'reflex-practice' ? (
+            <ReflexPracticeView
+              showIPA={state.settings.showIPA}
+              speechRate={state.settings.speechRate}
+              onSpeechRateChange={setSpeechRate}
+            />
           ) : (
             <AiSpeakingView
               showIPA={state.settings.showIPA}
@@ -298,10 +343,15 @@ export function App() {
           speechRate={state.settings.speechRate}
           dailyGoalMinutes={state.settings.dailyGoalMinutes}
           previewUnlockAll={state.settings.previewUnlockAll}
+          placementResult={state.settings.placementResult}
           onToggleIPA={toggleShowIPA}
           onSpeechRateChange={setSpeechRate}
           onDailyGoalChange={setDailyGoalMinutes}
           onTogglePreviewUnlockAll={togglePreviewUnlockAll}
+          onRetakePlacementTest={() => {
+            setShowSettings(false);
+            setRetakePlacementOpen(true);
+          }}
           onResetProgress={resetAllProgress}
           onClose={() => setShowSettings(false)}
         />

@@ -4,6 +4,7 @@ import {
   Clock,
   Cloud,
   CloudOff,
+  GraduationCap,
   Home,
   Library,
   LogIn,
@@ -15,7 +16,9 @@ import {
   Route,
   Sparkles,
   X,
+  Zap,
 } from 'lucide-react';
+import { GRAMMAR_LESSONS } from '../data/grammarLessons';
 import { SPECIALTY_TRACKS } from '../data/specialties';
 import type { CloudSyncStatus } from '../hooks/useAppState';
 import type { NavSection } from '../types/learning';
@@ -24,6 +27,7 @@ interface SidebarProps {
   activeSection: NavSection;
   activeSpecialtyId: string | null;
   currentWeekNumber: number;
+  completedGrammarCount: number;
   collapsed: boolean;
   mobileOpen: boolean;
   userEmail: string | null;
@@ -39,6 +43,7 @@ export function Sidebar({
   activeSection,
   activeSpecialtyId,
   currentWeekNumber,
+  completedGrammarCount,
   collapsed,
   mobileOpen,
   userEmail,
@@ -104,6 +109,19 @@ export function Sidebar({
             >
               <Home className="h-4.5 w-4.5 shrink-0" />
               <span className="truncate">Tổng quan</span>
+            </button>
+
+            <button
+              id="nav-grammar-center"
+              type="button"
+              onClick={() => handleClick('grammar-center')}
+              className={navBtnClass(activeSection === 'grammar-center')}
+            >
+              <GraduationCap className="h-4.5 w-4.5 shrink-0" />
+              <span className="truncate">Ngữ pháp & Ghép câu</span>
+              <span className="ml-auto rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">
+                {completedGrammarCount}/{GRAMMAR_LESSONS.length}
+              </span>
             </button>
 
             <button
@@ -202,6 +220,16 @@ export function Sidebar({
           <p className="mb-2 px-3 text-xs font-semibold text-slate-400">Luyện tập & Kỹ năng</p>
           <div className="space-y-1">
             <button
+              id="nav-reflex-practice"
+              type="button"
+              onClick={() => handleClick('reflex-practice')}
+              className={navBtnClass(activeSection === 'reflex-practice')}
+            >
+              <Zap className="h-4.5 w-4.5 shrink-0 text-amber-500" />
+              <span className="truncate">Luyện Phản xạ & Phát âm</span>
+            </button>
+
+            <button
               id="nav-ai-speaking"
               type="button"
               onClick={() => handleClick('ai-speaking')}
@@ -283,7 +311,6 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop Sidebar */}
       <aside
         className={`hidden shrink-0 border-r border-slate-200/80 bg-white transition-all duration-200 lg:block ${
           collapsed ? 'w-0 overflow-hidden border-r-0' : 'w-64'
@@ -292,7 +319,6 @@ export function Sidebar({
         <div className="sticky top-0 h-screen w-64">{sidebarContent}</div>
       </aside>
 
-      {/* Mobile Drawer Overlay */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div

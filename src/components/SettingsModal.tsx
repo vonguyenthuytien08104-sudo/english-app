@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Clock, Eye, RotateCcw, X } from 'lucide-react';
-import type { DailyGoalMinutes, SpeechRate } from '../types/learning';
+import { Clock, Eye, GraduationCap, RotateCcw, X } from 'lucide-react';
+import type { DailyGoalMinutes, PlacementResult, SpeechRate } from '../types/learning';
 import { IpaToggle } from './IpaToggle';
 import { SpeedToggle } from './SpeedToggle';
 
@@ -9,10 +9,12 @@ interface SettingsModalProps {
   speechRate: SpeechRate;
   dailyGoalMinutes: DailyGoalMinutes;
   previewUnlockAll: boolean;
+  placementResult: PlacementResult | null;
   onToggleIPA: () => void;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onDailyGoalChange: (minutes: DailyGoalMinutes) => void;
   onTogglePreviewUnlockAll: () => void;
+  onRetakePlacementTest: () => void;
   onResetProgress: () => void;
   onClose: () => void;
 }
@@ -22,10 +24,12 @@ export function SettingsModal({
   speechRate,
   dailyGoalMinutes,
   previewUnlockAll,
+  placementResult,
   onToggleIPA,
   onSpeechRateChange,
   onDailyGoalChange,
   onTogglePreviewUnlockAll,
+  onRetakePlacementTest,
   onResetProgress,
   onClose,
 }: SettingsModalProps) {
@@ -83,6 +87,29 @@ export function SettingsModal({
                   previewUnlockAll ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
+            </button>
+          </div>
+
+          {/* Placement Test Retake */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/50 p-4">
+            <div className="flex items-center gap-2.5">
+              <GraduationCap className="h-5 w-5 text-blue-600" />
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  Trình độ xếp lớp:{' '}
+                  <span className="text-blue-700">{placementResult?.level ?? 'Chưa kiểm tra'}</span>
+                </p>
+                <p className="text-xs text-slate-500">
+                  Làm lại bài kiểm tra 8 câu để đánh giá lại trình độ
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onRetakePlacementTest}
+              className="h-9 rounded-xl bg-blue-600 px-3.5 text-xs font-bold text-white hover:bg-blue-700"
+            >
+              Test xếp lớp lại
             </button>
           </div>
 

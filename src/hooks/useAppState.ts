@@ -5,6 +5,7 @@ import type {
   AppState,
   CurriculumTrack,
   DailyGoalMinutes,
+  PlacementResult,
   QuizAttempt,
   SkillKey,
   SpeechRate,
@@ -40,6 +41,8 @@ function createInitialState(): AppState {
       dailyGoalMinutes: 30,
       viewMode: 'grid',
       previewUnlockAll: false,
+      placementResult: null,
+      completedGrammarIds: [],
     },
     streakCount: 0,
   };
@@ -65,6 +68,10 @@ function loadLocalState(): AppState {
         dailyGoalMinutes: parsed.settings?.dailyGoalMinutes === 50 ? 50 : 30,
         viewMode: parsed.settings?.viewMode === 'list' ? 'list' : 'grid',
         previewUnlockAll: Boolean(parsed.settings?.previewUnlockAll),
+        placementResult: parsed.settings?.placementResult ?? null,
+        completedGrammarIds: Array.isArray(parsed.settings?.completedGrammarIds)
+          ? parsed.settings.completedGrammarIds
+          : [],
       },
       streakCount: typeof parsed.streakCount === 'number' ? parsed.streakCount : 0,
     };
@@ -75,8 +82,6 @@ function loadLocalState(): AppState {
 
 function computeCloudSummary(appState: AppState) {
   const unlockedWeeks: number[] = [1];
-  let currentWeek = 1;
-
   for (const w of SIX_MONTH_WEEKS) {
     if (w.weekNumber > 1) {
       const prev = SIX_MONTH_WEEKS[w.weekNumber - 2];
@@ -85,10 +90,8 @@ function computeCloudSummary(appState: AppState) {
       }
     }
   }
-
   const firstUnpassed = SIX_MONTH_WEEKS.find((w) => !appState.weekRecords[w.id]?.passed);
-  currentWeek = firstUnpassed ? firstUnpassed.weekNumber : SIX_MONTH_WEEKS.length;
-
+  const currentWeek = firstUnpassed ? firstUnpassed.weekNumber : SIX_MONTH_WEEKS.length;
   return { currentWeek, unlockedWeeks };
 }
 
@@ -108,6 +111,7 @@ export function useAppState(userId: string | null, displayName: string) {
   const [state, setState] = useState<AppState>(loadLocalState);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(userId ? 'syncing' : 'local');
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [hydratedForUserId, setHydratedForUserId] = useState<string | null>(null);
 
   const hydratedUserIdRef = useRef<string | null>(null);
   const stateRef = useRef<AppState>(state);
@@ -141,7 +145,7 @@ export function useAppState(userId: string | null, displayName: string) {
 
       if (error) {
         setSyncStatus('error');
-        setSyncError('Chưa lưu được lên Supabase (hãy kiểm tra đã chạy SQL tạo bảng user_progress).');
+        setSyncError('Chưa lưu được lên Supabase (hãy kiểm tra đã chạy SQL cấp quyền bảng user_progress).');
       } else {
         setSyncStatus('synced');
       }
@@ -149,7 +153,7 @@ export function useAppState(userId: string | null, displayName: string) {
     []
   );
 
-  // Save to LocalStorage whenever state changes
+  // Persist locally
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -158,7 +162,7 @@ export function useAppState(userId: string | null, displayName: string) {
     }
   }, [state]);
 
-  // Auto-load progress from Supabase when user logs in
+  // Auto-load progress from Supabase when logged in
   useEffect(() => {
     if (!userId || !supabase) {
       hydratedUserIdRef.current = null;
@@ -182,8 +186,9 @@ export function useAppState(userId: string | null, displayName: string) {
 
       if (error) {
         setSyncStatus('error');
-        setSyncError('Không tải được tiến độ đám mây (hãy chạy mã SQL tạo bảng user_progress).');
+        setSyncError('Không tải được tiến độ đám mây (hãy chạy mã SQL tạo & cấp quyền bảng user_progress).');
         hydratedUserIdRef.current = userId;
+        setHydratedForUserId(userId);
         return;
       }
 
@@ -202,15 +207,23 @@ export function useAppState(userId: string | null, displayName: string) {
             dailyGoalMinutes: data.daily_goal_minutes === 50 ? 50 : 30,
             viewMode: data.settings?.viewMode === 'list' ? 'list' : 'grid',
             previewUnlockAll: Boolean(data.settings?.previewUnlockAll),
+            placementResult: data.settings?.placementResult ?? null,
+            completedGrammarIds: Array.isArray(data.settings?.completedGrammarIds)
+              ? data.settings.completedGrammarIds
+              : [],
           },
         };
         setState(cloudState);
         hydratedUserIdRef.current = userId;
+        setHydratedForUserId(userId);
         setSyncStatus('synced');
       } else {
-        // Brand new account: persist current state (e.g. from guest trial) as their initial cloud row
+        // Brand new user account: start fresh (so Placement Test runs for new signups!)
+        const fresh = createInitialState();
+        setState(fresh);
         hydratedUserIdRef.current = userId;
-        await pushStateToSupabase(userId, displayName, stateRef.current);
+        setHydratedForUserId(userId);
+        await pushStateToSupabase(userId, displayName, fresh);
       }
     };
 
@@ -221,7 +234,6 @@ export function useAppState(userId: string | null, displayName: string) {
     };
   }, [displayName, pushStateToSupabase, userId]);
 
-  // Helper to update state & auto-sync to Supabase when signed in
   const updateState = useCallback(
     (updater: (prev: AppState) => AppState) => {
       setState((prev) => {
@@ -263,6 +275,36 @@ export function useAppState(userId: string | null, displayName: string) {
       return weeks[weeks.length - 1];
     },
     [state.weekRecords]
+  );
+
+  const savePlacementResult = useCallback(
+    (result: PlacementResult) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          placementResult: result,
+          speechRate: result.level === 'A0' || result.level === 'A1' ? 0.75 : 1.0,
+        },
+      }));
+    },
+    [updateState]
+  );
+
+  const markGrammarDone = useCallback(
+    (lessonId: string) => {
+      updateState((prev) => {
+        if (prev.settings.completedGrammarIds.includes(lessonId)) return prev;
+        return {
+          ...prev,
+          settings: {
+            ...prev.settings,
+            completedGrammarIds: [...prev.settings.completedGrammarIds, lessonId],
+          },
+        };
+      });
+    },
+    [updateState]
   );
 
   const markWeekSkillDone = useCallback(
@@ -384,21 +426,25 @@ export function useAppState(userId: string | null, displayName: string) {
     updateState((prev) => ({
       ...createInitialState(),
       settings: {
-        ...prev.settings,
-        previewUnlockAll: false,
+        ...createInitialState().settings,
+        placementResult: prev.settings.placementResult,
       },
     }));
   }, [updateState]);
 
   const effectiveSyncStatus: CloudSyncStatus = userId ? syncStatus : 'local';
+  const isCloudHydrating = Boolean(userId && supabase && hydratedForUserId !== userId);
 
   return {
     state,
     syncStatus: effectiveSyncStatus,
     syncError: userId ? syncError : null,
+    isCloudHydrating,
     getWeekRecord,
     isWeekUnlocked,
     getCurrentWeek,
+    savePlacementResult,
+    markGrammarDone,
     markWeekSkillDone,
     recordWeeklyQuiz,
     toggleShowIPA,

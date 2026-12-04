@@ -65,3 +65,10 @@ create policy "Users can delete their own progress"
   for delete
   to authenticated
   using (auth.uid() = user_id);
+
+-- Cấp quyền thao tác bảng cho người dùng đã đăng nhập (khắc phục lỗi 403)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.user_progress to authenticated;
+
+-- Làm mới cache schema của Supabase API ngay lập tức
+notify pgrst, 'reload schema';

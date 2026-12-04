@@ -1,13 +1,31 @@
-import { ArrowRight, Award, BookOpen, CheckCircle2, Clock, Flame, Mic } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Clock,
+  Flame,
+  GraduationCap,
+  Zap,
+} from 'lucide-react';
 import { SIX_MONTH_STAGES, SIX_MONTH_WEEKS } from '../data/curriculum';
-import type { DailyGoalMinutes, NavSection, WeekRecord, WeekUnit } from '../types/learning';
+import { GRAMMAR_LESSONS } from '../data/grammarLessons';
+import type {
+  DailyGoalMinutes,
+  NavSection,
+  PlacementResult,
+  WeekRecord,
+  WeekUnit,
+} from '../types/learning';
 
 interface OverviewViewProps {
   currentWeek: WeekUnit;
   dailyGoalMinutes: DailyGoalMinutes;
   streakCount: number;
+  placementResult: PlacementResult | null;
+  completedGrammarCount: number;
   getWeekRecord: (weekId: string) => WeekRecord;
   onStartCurrentWeek: () => void;
+  onOpenPlacementTest: () => void;
   onNavigate: (section: NavSection) => void;
 }
 
@@ -15,8 +33,11 @@ export function OverviewView({
   currentWeek,
   dailyGoalMinutes,
   streakCount,
+  placementResult,
+  completedGrammarCount,
   getWeekRecord,
   onStartCurrentWeek,
+  onOpenPlacementTest,
   onNavigate,
 }: OverviewViewProps) {
   const passedWeeks = SIX_MONTH_WEEKS.filter((w) => getWeekRecord(w.id).passed);
@@ -35,9 +56,22 @@ export function OverviewView({
       <section className="rounded-3xl border border-blue-200/80 bg-gradient-to-r from-[#EEF4FF] via-white to-[#F5F3FF] p-6 shadow-[var(--shadow-card)] sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white">
-              Tuần {currentWeek.weekNumber} đang học · {currentWeek.level}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white">
+                Tuần {currentWeek.weekNumber} đang học · {currentWeek.level}
+              </span>
+              {placementResult && (
+                <button
+                  type="button"
+                  onClick={onOpenPlacementTest}
+                  className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
+                >
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  <span>Đầu vào: {placementResult.level} · Test lại</span>
+                </button>
+              )}
+            </div>
+
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               {currentWeek.titleVi}
             </h1>
@@ -105,6 +139,52 @@ export function OverviewView({
         </div>
       </section>
 
+      {/* Featured Center Shortcuts: Grammar & Reflex */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => onNavigate('grammar-center')}
+          className="flex items-center justify-between rounded-2xl border border-blue-200/80 bg-white p-5 text-left shadow-[var(--shadow-card)] transition hover:border-blue-400"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+              <GraduationCap className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="font-extrabold text-slate-900">Ngữ pháp & Ghép câu bài bản</p>
+                <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                  {completedGrammarCount}/{GRAMMAR_LESSONS.length}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Học theo trình tự trung tâm: S+V+O, To Be, Hiện tại đơn, Quá khứ đơn, Tương lai...
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('reflex-practice')}
+          className="flex items-center justify-between rounded-2xl border border-amber-200/80 bg-white p-5 text-left shadow-[var(--shadow-card)] transition hover:border-amber-400"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+              <Zap className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="font-extrabold text-slate-900">Luyện Phản xạ & Chấm Phát âm</p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Bấm giờ 6s/12s hỏi đáp & dịch nói nhanh, nhận diện giọng nói chấm % chuẩn từng từ.
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+        </button>
+      </section>
+
       {/* Progress by 3 Stages */}
       <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -152,47 +232,6 @@ export function OverviewView({
             );
           })}
         </div>
-      </section>
-
-      {/* Quick Action Shortcuts */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => onNavigate('vocab-today')}
-          className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-[var(--shadow-card)] transition hover:border-blue-300"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-bold text-slate-900">Ôn từ vựng hôm nay</p>
-              <p className="text-xs text-slate-500">
-                Lật nhanh các từ đã mở kèm phiên âm bồi tiếng Việt
-              </p>
-            </div>
-          </div>
-          <ArrowRight className="h-4 w-4 text-slate-400" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('ai-speaking')}
-          className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-[var(--shadow-card)] transition hover:border-blue-300"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <Mic className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-bold text-slate-900">Trợ lý AI Luyện nói</p>
-              <p className="text-xs text-slate-500">
-                Thực hành hội thoại tình huống với giọng đọc en-US và micro
-              </p>
-            </div>
-          </div>
-          <ArrowRight className="h-4 w-4 text-slate-400" />
-        </button>
       </section>
     </div>
   );
