@@ -19,6 +19,7 @@ import { SpeedToggle } from '../SpeedToggle';
 interface SpeakingSkillProps {
   topic: Topic;
   showIPA: boolean;
+  showVietPhonetic?: boolean;
   speechRate: SpeechRate;
   isCompleted: boolean;
   onSpeechRateChange: (rate: SpeechRate) => void;
@@ -29,6 +30,7 @@ interface SpeakingSkillProps {
 export function SpeakingSkill({
   topic,
   showIPA,
+  showVietPhonetic = false,
   speechRate,
   isCompleted,
   onSpeechRateChange,
@@ -158,11 +160,13 @@ export function SpeakingSkill({
           </h2>
 
           {/* Prominent Vietnamese Phonetic */}
-          <div className="mt-4 inline-flex flex-col items-center">
-            <span className="rounded-2xl border border-amber-200 bg-amber-100/95 px-5 py-2 text-2xl font-extrabold text-amber-900 sm:text-3xl">
-              {item.vietPhonetic}
-            </span>
-          </div>
+          {showVietPhonetic && (
+            <div className="mt-4 inline-flex flex-col items-center">
+              <span className="rounded-2xl border border-amber-200 bg-amber-100/95 px-5 py-2 text-2xl font-extrabold text-amber-900 sm:text-3xl">
+                {item.vietPhonetic}
+              </span>
+            </div>
+          )}
 
           {showIPA && (
             <p className="mt-2.5 font-mono text-base text-stone-500">{item.ipa}</p>
@@ -260,8 +264,14 @@ export function SpeakingSkill({
 
             {!matched && (
               <p className="mt-2 text-xs text-amber-800 sm:text-sm">
-                Mẹo: Nghe mẫu ở tốc độ <strong>0.75x</strong> rồi đọc chậm theo phiên âm{' '}
-                <strong>{item.vietPhonetic}</strong> nhé.
+                Mẹo: Nghe mẫu ở tốc độ <strong>0.75x</strong> rồi đọc chậm lại
+                {showVietPhonetic && (
+                  <>
+                    {' '}
+                    theo phiên âm <strong>{item.vietPhonetic}</strong>
+                  </>
+                )}{' '}
+                nhé.
               </p>
             )}
           </div>
@@ -273,9 +283,14 @@ export function SpeakingSkill({
             Câu ví dụ tham khảo
           </p>
           <p className="mt-1 text-sm font-semibold text-stone-800 sm:text-base">
-            {item.example.english}{' '}
-            <span className="font-normal text-amber-800">({item.example.vietPhonetic})</span> —{' '}
-            <span className="font-normal text-stone-600">{item.example.meaning}</span>
+            {item.example.english}
+            {showVietPhonetic && (
+              <>
+                {' '}
+                <span className="font-normal text-amber-800">({item.example.vietPhonetic})</span>
+              </>
+            )}{' '}
+            — <span className="font-normal text-stone-600">{item.example.meaning}</span>
           </p>
         </div>
       </div>

@@ -18,6 +18,7 @@ import { SpeedToggle } from '../SpeedToggle';
 
 interface WritingPracticeTabProps {
   items: VocabItem[];
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onComplete: () => void;
@@ -28,6 +29,7 @@ type WriteMode = 'builder' | 'typing';
 
 export function WritingPracticeTab({
   items,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
   onComplete,
@@ -196,9 +198,11 @@ export function WritingPracticeTab({
           </h3>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
-            <span className="rounded-xl border border-amber-200 bg-amber-100 px-3.5 py-1 text-sm font-extrabold text-amber-900 sm:text-base">
-              Gợi ý đọc: {item.example.vietPhonetic}
-            </span>
+            {showVietPhonetic && (
+              <span className="rounded-xl border border-amber-200 bg-amber-100 px-3.5 py-1 text-sm font-extrabold text-amber-900 sm:text-base">
+                Gợi ý đọc: {item.example.vietPhonetic}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => speakEnglish(item.example.english, { rate: speechRate })}

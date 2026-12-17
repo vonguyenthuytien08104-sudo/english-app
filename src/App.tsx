@@ -36,6 +36,7 @@ export function App() {
     markWeekSkillDone,
     recordWeeklyQuiz,
     toggleShowIPA,
+    toggleShowVietPhonetic,
     setSpeechRate,
     setDailyGoalMinutes,
     setViewMode,
@@ -192,12 +193,14 @@ export function App() {
           showOverviewCrumb={activeSection !== 'overview' || Boolean(selectedWeek)}
           dailyGoalMinutes={state.settings.dailyGoalMinutes}
           showIPA={state.settings.showIPA}
+          showVietPhonetic={state.settings.showVietPhonetic}
           previewUnlockAll={state.settings.previewUnlockAll}
           onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onGoOverview={() => handleSelectSection('overview')}
           onDailyGoalChange={setDailyGoalMinutes}
           onToggleIPA={toggleShowIPA}
+          onToggleVietPhonetic={toggleShowVietPhonetic}
           onOpenSettings={() => setShowSettings(true)}
         />
 
@@ -241,6 +244,7 @@ export function App() {
               record={getWeekRecord(selectedWeek.id)}
               hasNextWeek={Boolean(nextWeekForSelected)}
               showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
               onMarkSkillDone={(skill) => markWeekSkillDone(selectedWeek.id, skill)}
@@ -273,6 +277,7 @@ export function App() {
             <GrammarCenterView
               completedGrammarIds={state.settings.completedGrammarIds}
               showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
               onMarkGrammarDone={markGrammarDone}
@@ -309,6 +314,7 @@ export function App() {
               mode={activeSection === 'vocab-today' ? 'today' : 'bank'}
               unlockedWeeks={unlocked6mWeeks}
               showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
             />
@@ -317,6 +323,7 @@ export function App() {
               key={activeSpecialty.id}
               specialty={activeSpecialty}
               showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
               onBack={() => handleSelectSection('roadmap-6m')}
@@ -324,12 +331,14 @@ export function App() {
           ) : activeSection === 'reflex-practice' ? (
             <ReflexPracticeView
               showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
             />
           ) : (
             <AiSpeakingView
               showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
             />
@@ -340,11 +349,13 @@ export function App() {
       {showSettings && (
         <SettingsModal
           showIPA={state.settings.showIPA}
+          showVietPhonetic={state.settings.showVietPhonetic}
           speechRate={state.settings.speechRate}
           dailyGoalMinutes={state.settings.dailyGoalMinutes}
           previewUnlockAll={state.settings.previewUnlockAll}
           placementResult={state.settings.placementResult}
           onToggleIPA={toggleShowIPA}
+          onToggleVietPhonetic={toggleShowVietPhonetic}
           onSpeechRateChange={setSpeechRate}
           onDailyGoalChange={setDailyGoalMinutes}
           onTogglePreviewUnlockAll={togglePreviewUnlockAll}

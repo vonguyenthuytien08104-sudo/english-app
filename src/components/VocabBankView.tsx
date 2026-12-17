@@ -10,6 +10,7 @@ interface VocabBankViewProps {
   mode: 'today' | 'bank';
   unlockedWeeks: WeekUnit[];
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
 }
@@ -18,6 +19,7 @@ export function VocabBankView({
   mode,
   unlockedWeeks,
   showIPA,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
 }: VocabBankViewProps) {
@@ -80,6 +82,7 @@ export function VocabBankView({
           key="daily-review"
           topic={todayTopic}
           showIPA={showIPA}
+          showVietPhonetic={showVietPhonetic}
           speechRate={speechRate}
           isCompleted={false}
           onSpeechRateChange={onSpeechRateChange}
@@ -156,9 +159,11 @@ export function VocabBankView({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-lg font-extrabold text-slate-900">{item.english}</span>
-                  <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-extrabold text-amber-900">
-                    {item.vietPhonetic}
-                  </span>
+                  {showVietPhonetic && (
+                    <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-extrabold text-amber-900">
+                      {item.vietPhonetic}
+                    </span>
+                  )}
                   {showIPA && <span className="font-mono text-xs text-slate-500">{item.ipa}</span>}
                 </div>
                 <p className="mt-1 text-sm font-semibold text-blue-700">{item.meaning}</p>
@@ -176,8 +181,8 @@ export function VocabBankView({
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
               <span>
-                VD: <strong className="text-slate-700">{item.example.english}</strong> (
-                {item.example.vietPhonetic})
+                VD: <strong className="text-slate-700">{item.example.english}</strong>
+                {showVietPhonetic && ` (${item.example.vietPhonetic})`}
               </span>
               <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
                 Tuần {weekNumber} · {level}

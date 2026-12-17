@@ -205,6 +205,7 @@ export interface AppState {
   quizHistory: QuizAttempt[];
   settings: {
     showIPA: boolean;
+    showVietPhonetic: boolean;
     speechRate: SpeechRate;
     dailyGoalMinutes: DailyGoalMinutes;
     viewMode: ViewMode;

@@ -17,6 +17,7 @@ import { SpeedToggle } from '../SpeedToggle';
 interface ListeningPracticeTabProps {
   items: VocabItem[];
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onComplete: () => void;
@@ -59,6 +60,7 @@ function buildBlankSet(items: VocabItem[]) {
 export function ListeningPracticeTab({
   items,
   showIPA,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
   onComplete,
@@ -266,10 +268,15 @@ export function ListeningPracticeTab({
                     <div>
                       <p className="font-extrabold text-slate-900">
                         {isRight ? 'Chính xác!' : 'Đáp án đúng:'}{' '}
-                        <span className="text-blue-700">{q.target.english}</span>{' '}
-                        <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm text-amber-900">
-                          {q.target.vietPhonetic}
-                        </span>
+                        <span className="text-blue-700">{q.target.english}</span>
+                        {showVietPhonetic && (
+                          <>
+                            {' '}
+                            <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm text-amber-900">
+                              {q.target.vietPhonetic}
+                            </span>
+                          </>
+                        )}
                       </p>
                       {showIPA && (
                         <p className="mt-0.5 font-mono text-xs text-slate-500">{q.target.ipa}</p>
@@ -473,11 +480,17 @@ export function ListeningPracticeTab({
                           : `Chưa đúng — Từ cần điền là: "${entry.blank.answer}"`}
                       </p>
                       <p className="mt-1 text-slate-700">
-                        <strong>{entry.item.example.english}</strong> (
-                        <span className="font-semibold text-amber-900">
-                          {entry.item.example.vietPhonetic}
-                        </span>
-                        )
+                        <strong>{entry.item.example.english}</strong>
+                        {showVietPhonetic && (
+                          <>
+                            {' '}
+                            (
+                            <span className="font-semibold text-amber-900">
+                              {entry.item.example.vietPhonetic}
+                            </span>
+                            )
+                          </>
+                        )}
                       </p>
                     </div>
                     <button

@@ -1,18 +1,21 @@
 import { Clock, Eye, Home, Menu, PanelLeft, Settings } from 'lucide-react';
 import type { DailyGoalMinutes } from '../types/learning';
 import { IpaToggle } from './IpaToggle';
+import { VietPhoneticToggle } from './VietPhoneticToggle';
 
 interface TopBarProps {
   currentTitle: string;
   showOverviewCrumb: boolean;
   dailyGoalMinutes: DailyGoalMinutes;
   showIPA: boolean;
+  showVietPhonetic: boolean;
   previewUnlockAll: boolean;
   onToggleSidebar: () => void;
   onOpenMobileMenu: () => void;
   onGoOverview: () => void;
   onDailyGoalChange: (minutes: DailyGoalMinutes) => void;
   onToggleIPA: () => void;
+  onToggleVietPhonetic: () => void;
   onOpenSettings: () => void;
 }
 
@@ -21,12 +24,14 @@ export function TopBar({
   showOverviewCrumb,
   dailyGoalMinutes,
   showIPA,
+  showVietPhonetic,
   previewUnlockAll,
   onToggleSidebar,
   onOpenMobileMenu,
   onGoOverview,
   onDailyGoalChange,
   onToggleIPA,
+  onToggleVietPhonetic,
   onOpenSettings,
 }: TopBarProps) {
   return (
@@ -120,6 +125,12 @@ export function TopBar({
               50p/ngày
             </button>
           </div>
+
+          <VietPhoneticToggle
+            showVietPhonetic={showVietPhonetic}
+            onToggle={onToggleVietPhonetic}
+            compact
+          />
 
           <IpaToggle showIPA={showIPA} onToggle={onToggleIPA} compact />
 

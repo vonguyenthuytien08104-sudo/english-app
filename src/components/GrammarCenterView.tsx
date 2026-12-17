@@ -21,6 +21,7 @@ import { SpeedToggle } from './SpeedToggle';
 interface GrammarCenterViewProps {
   completedGrammarIds: string[];
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onMarkGrammarDone: (lessonId: string) => void;
@@ -31,6 +32,7 @@ type LessonStep = 'theory' | 'build' | 'quiz';
 export function GrammarCenterView({
   completedGrammarIds,
   showIPA,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
   onMarkGrammarDone,
@@ -284,9 +286,11 @@ export function GrammarCenterView({
                         <p className="mt-1.5 text-base font-extrabold text-slate-900 sm:text-lg">
                           {ex.english}
                         </p>
-                        <p className="mt-1 inline-block rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-900">
-                          {ex.vietPhonetic}
-                        </p>
+                        {showVietPhonetic && (
+                          <p className="mt-1 inline-block rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-900">
+                            {ex.vietPhonetic}
+                          </p>
+                        )}
                         {showIPA && (
                           <p className="mt-1 font-mono text-xs text-slate-500">{ex.ipa}</p>
                         )}

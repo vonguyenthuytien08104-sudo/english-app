@@ -37,6 +37,7 @@ function createInitialState(): AppState {
     quizHistory: [],
     settings: {
       showIPA: true,
+      showVietPhonetic: false,
       speechRate: 0.75,
       dailyGoalMinutes: 30,
       viewMode: 'grid',
@@ -64,6 +65,10 @@ function loadLocalState(): AppState {
           typeof parsed.settings?.showIPA === 'boolean'
             ? parsed.settings.showIPA
             : base.settings.showIPA,
+        showVietPhonetic:
+          typeof parsed.settings?.showVietPhonetic === 'boolean'
+            ? parsed.settings.showVietPhonetic
+            : base.settings.showVietPhonetic,
         speechRate: parsed.settings?.speechRate === 1.0 ? 1.0 : 0.75,
         dailyGoalMinutes: parsed.settings?.dailyGoalMinutes === 50 ? 50 : 30,
         viewMode: parsed.settings?.viewMode === 'list' ? 'list' : 'grid',
@@ -203,6 +208,10 @@ export function useAppState(userId: string | null, displayName: string) {
               typeof data.settings?.showIPA === 'boolean'
                 ? data.settings.showIPA
                 : base.settings.showIPA,
+            showVietPhonetic:
+              typeof data.settings?.showVietPhonetic === 'boolean'
+                ? data.settings.showVietPhonetic
+                : base.settings.showVietPhonetic,
             speechRate: data.settings?.speechRate === 1.0 ? 1.0 : 0.75,
             dailyGoalMinutes: data.daily_goal_minutes === 50 ? 50 : 30,
             viewMode: data.settings?.viewMode === 'list' ? 'list' : 'grid',
@@ -385,6 +394,13 @@ export function useAppState(userId: string | null, displayName: string) {
     }));
   }, [updateState]);
 
+  const toggleShowVietPhonetic = useCallback(() => {
+    updateState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, showVietPhonetic: !prev.settings.showVietPhonetic },
+    }));
+  }, [updateState]);
+
   const setSpeechRate = useCallback(
     (rate: SpeechRate) => {
       updateState((prev) => ({
@@ -448,6 +464,7 @@ export function useAppState(userId: string | null, displayName: string) {
     markWeekSkillDone,
     recordWeeklyQuiz,
     toggleShowIPA,
+    toggleShowVietPhonetic,
     setSpeechRate,
     setDailyGoalMinutes,
     setViewMode,

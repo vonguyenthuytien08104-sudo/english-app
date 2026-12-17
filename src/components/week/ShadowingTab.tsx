@@ -18,6 +18,7 @@ import { SpeedToggle } from '../SpeedToggle';
 interface ShadowingTabProps {
   items: VocabItem[];
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   isCompleted: boolean;
   onSpeechRateChange: (rate: SpeechRate) => void;
@@ -28,6 +29,7 @@ interface ShadowingTabProps {
 export function ShadowingTab({
   items,
   showIPA,
+  showVietPhonetic,
   speechRate,
   isCompleted,
   onSpeechRateChange,
@@ -159,11 +161,13 @@ export function ShadowingTab({
           <h3 className="text-2xl font-extrabold leading-snug text-slate-900 sm:text-4xl">
             {targetText}
           </h3>
-          <div className="mt-4">
-            <span className="inline-block rounded-2xl border border-amber-200 bg-amber-100 px-5 py-2 text-lg font-extrabold text-amber-900 sm:text-2xl">
-              {targetPhonetic}
-            </span>
-          </div>
+          {showVietPhonetic && (
+            <div className="mt-4">
+              <span className="inline-block rounded-2xl border border-amber-200 bg-amber-100 px-5 py-2 text-lg font-extrabold text-amber-900 sm:text-2xl">
+                {targetPhonetic}
+              </span>
+            </div>
+          )}
           {showIPA && targetMode === 'phrase' && (
             <p className="mt-2 font-mono text-sm text-slate-500">{item.ipa}</p>
           )}

@@ -16,6 +16,7 @@ import { SpeedToggle } from '../SpeedToggle';
 interface ListeningSkillProps {
   topic: Topic;
   showIPA: boolean;
+  showVietPhonetic?: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onComplete: () => void;
@@ -41,6 +42,7 @@ function buildQuestions(items: VocabItem[]): QuizQuestion[] {
 export function ListeningSkill({
   topic,
   showIPA,
+  showVietPhonetic = false,
   speechRate,
   onSpeechRateChange,
   onComplete,
@@ -292,9 +294,11 @@ export function ListeningSkill({
                   <span className="text-lg font-extrabold text-stone-900">
                     {currentQuestion.target.english}
                   </span>
-                  <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-base font-bold text-amber-900 ring-1 ring-amber-200">
-                    {currentQuestion.target.vietPhonetic}
-                  </span>
+                  {showVietPhonetic && (
+                    <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-base font-bold text-amber-900 ring-1 ring-amber-200">
+                      {currentQuestion.target.vietPhonetic}
+                    </span>
+                  )}
                   {showIPA && (
                     <span className="font-mono text-sm text-stone-500">
                       {currentQuestion.target.ipa}
@@ -302,11 +306,18 @@ export function ListeningSkill({
                   )}
                 </div>
                 <p className="mt-1.5 text-sm text-stone-700">
-                  Ví dụ: <strong>{currentQuestion.target.example.english}</strong> (
-                  <span className="font-medium text-amber-900">
-                    {currentQuestion.target.example.vietPhonetic}
-                  </span>
-                  ) — {currentQuestion.target.example.meaning}
+                  Ví dụ: <strong>{currentQuestion.target.example.english}</strong>
+                  {showVietPhonetic && (
+                    <>
+                      {' '}
+                      (
+                      <span className="font-medium text-amber-900">
+                        {currentQuestion.target.example.vietPhonetic}
+                      </span>
+                      )
+                    </>
+                  )}{' '}
+                  — {currentQuestion.target.example.meaning}
                 </p>
               </div>
 

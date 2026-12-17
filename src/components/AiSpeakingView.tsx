@@ -18,12 +18,14 @@ import { SpeedToggle } from './SpeedToggle';
 
 interface AiSpeakingViewProps {
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
 }
 
 export function AiSpeakingView({
   showIPA,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
 }: AiSpeakingViewProps) {
@@ -154,9 +156,11 @@ export function AiSpeakingView({
                 {turn.speakerName} (AI) nói:
               </span>
               <p className="mt-1 text-xl font-extrabold text-slate-900">"{turn.partnerEnglish}"</p>
-              <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-extrabold text-amber-900">
-                {turn.partnerVietPhonetic}
-              </p>
+              {showVietPhonetic && (
+                <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-extrabold text-amber-900">
+                  {turn.partnerVietPhonetic}
+                </p>
+              )}
               {showIPA && (
                 <p className="mt-1 font-mono text-xs text-slate-500">{turn.partnerIpa}</p>
               )}
@@ -234,9 +238,11 @@ export function AiSpeakingView({
                     className={`w-full rounded-2xl border-2 p-4 text-left transition ${cls}`}
                   >
                     <p className="text-base font-extrabold text-slate-900">{opt.english}</p>
-                    <p className="mt-1 inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
-                      {opt.vietPhonetic}
-                    </p>
+                    {showVietPhonetic && (
+                      <p className="mt-1 inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                        {opt.vietPhonetic}
+                      </p>
+                    )}
                     {showIPA && <p className="mt-1 font-mono text-xs text-slate-500">{opt.ipa}</p>}
                     <p className="mt-1 text-sm text-slate-600">{opt.meaning}</p>
                   </button>

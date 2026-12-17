@@ -29,6 +29,7 @@ interface WeeklyQuizPanelProps {
   hasNextWeek: boolean;
   bestScore: number | null;
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onSubmitScore: (score: number) => void;
@@ -117,6 +118,7 @@ export function WeeklyQuizPanel({
   hasNextWeek,
   bestScore,
   showIPA,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
   onSubmitScore,
@@ -349,12 +351,16 @@ export function WeeklyQuizPanel({
               <h3 className="mt-2.5 text-3xl font-extrabold text-slate-900 sm:text-4xl">
                 {q.target.english}
               </h3>
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                <span className="rounded-xl bg-amber-100 px-3.5 py-1 text-base font-extrabold text-amber-900">
-                  {q.target.vietPhonetic}
-                </span>
-                {showIPA && <span className="font-mono text-sm text-slate-500">{q.target.ipa}</span>}
-              </div>
+              {(showVietPhonetic || showIPA) && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  {showVietPhonetic && (
+                    <span className="rounded-xl bg-amber-100 px-3.5 py-1 text-base font-extrabold text-amber-900">
+                      {q.target.vietPhonetic}
+                    </span>
+                  )}
+                  {showIPA && <span className="font-mono text-sm text-slate-500">{q.target.ipa}</span>}
+                </div>
+              )}
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -515,9 +521,11 @@ export function WeeklyQuizPanel({
             <h3 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-4xl">
               {q.target.english}
             </h3>
-            <p className="mt-3 inline-block rounded-xl bg-amber-100 px-4 py-1 text-lg font-extrabold text-amber-900">
-              {q.target.vietPhonetic}
-            </p>
+            {showVietPhonetic && (
+              <p className="mt-3 inline-block rounded-xl bg-amber-100 px-4 py-1 text-lg font-extrabold text-amber-900">
+                {q.target.vietPhonetic}
+              </p>
+            )}
             <p className="mt-1.5 text-sm text-slate-500">{q.target.meaning}</p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -583,9 +591,11 @@ export function WeeklyQuizPanel({
             <h3 className="mt-2 text-2xl font-extrabold text-slate-900">
               "{q.target.example.meaning}"
             </h3>
-            <p className="mt-2 inline-block rounded-xl bg-amber-100 px-3 py-0.5 text-sm font-bold text-amber-900">
-              {q.target.example.vietPhonetic}
-            </p>
+            {showVietPhonetic && (
+              <p className="mt-2 inline-block rounded-xl bg-amber-100 px-3 py-0.5 text-sm font-bold text-amber-900">
+                {q.target.example.vietPhonetic}
+              </p>
+            )}
 
             <div className="mx-auto mt-5 flex min-h-[68px] max-w-xl flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-3.5">
               {placedTiles.length === 0 ? (
@@ -652,9 +662,11 @@ export function WeeklyQuizPanel({
               {q.target.meaning}
             </h3>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <span className="rounded-xl bg-amber-100 px-3.5 py-1 text-base font-extrabold text-amber-900">
-                {q.target.vietPhonetic}
-              </span>
+              {showVietPhonetic && (
+                <span className="rounded-xl bg-amber-100 px-3.5 py-1 text-base font-extrabold text-amber-900">
+                  {q.target.vietPhonetic}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => speakEnglish(q.target.english, { rate: speechRate })}

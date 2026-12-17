@@ -15,6 +15,7 @@ import { SpeedToggle } from '../SpeedToggle';
 interface ReadingSkillProps {
   topic: Topic;
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   isCompleted: boolean;
   onSpeechRateChange: (rate: SpeechRate) => void;
@@ -25,6 +26,7 @@ interface ReadingSkillProps {
 export function ReadingSkill({
   topic,
   showIPA,
+  showVietPhonetic,
   speechRate,
   isCompleted,
   onSpeechRateChange,
@@ -151,14 +153,16 @@ export function ReadingSkill({
               </h2>
 
               {/* Prominent Vietnamese Phonetic */}
-              <div className="mt-5 inline-flex flex-col items-center">
-                <span className="mb-1 text-xs font-semibold uppercase tracking-wider text-amber-700/90">
-                  Cách đọc tiếng Việt
-                </span>
-                <span className="rounded-2xl border border-amber-200/90 bg-amber-100/90 px-5 py-2 text-2xl font-extrabold text-amber-900 sm:text-3xl">
-                  {item.vietPhonetic}
-                </span>
-              </div>
+              {showVietPhonetic && (
+                <div className="mt-5 inline-flex flex-col items-center">
+                  <span className="mb-1 text-xs font-semibold uppercase tracking-wider text-amber-700/90">
+                    Cách đọc tiếng Việt
+                  </span>
+                  <span className="rounded-2xl border border-amber-200/90 bg-amber-100/90 px-5 py-2 text-2xl font-extrabold text-amber-900 sm:text-3xl">
+                    {item.vietPhonetic}
+                  </span>
+                </div>
+              )}
 
               {/* Optional IPA */}
               {showIPA && (
@@ -182,9 +186,11 @@ export function ReadingSkill({
               </span>
               <div className="flex items-center gap-2 text-sm font-semibold text-stone-600">
                 <span>{item.english}</span>
-                <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-amber-900">
-                  {item.vietPhonetic}
-                </span>
+                {showVietPhonetic && (
+                  <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-amber-900">
+                    {item.vietPhonetic}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -208,9 +214,11 @@ export function ReadingSkill({
                     <p className="text-lg font-bold text-stone-900 sm:text-xl">
                       {item.example.english}
                     </p>
-                    <p className="inline-block rounded-lg bg-amber-50 px-2.5 py-1 text-sm font-semibold text-amber-900 ring-1 ring-amber-200/70 sm:text-base">
-                      {item.example.vietPhonetic}
-                    </p>
+                    {showVietPhonetic && (
+                      <p className="inline-block rounded-lg bg-amber-50 px-2.5 py-1 text-sm font-semibold text-amber-900 ring-1 ring-amber-200/70 sm:text-base">
+                        {item.example.vietPhonetic}
+                      </p>
+                    )}
                     <p className="text-sm font-medium text-stone-600 sm:text-base">
                       → {item.example.meaning}
                     </p>
@@ -365,9 +373,11 @@ export function ReadingSkill({
                 >
                   <span className="w-6 text-xs font-bold text-stone-400">{i + 1}.</span>
                   <span className="text-base font-bold text-stone-900">{vocab.english}</span>
-                  <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-900">
-                    {vocab.vietPhonetic}
-                  </span>
+                  {showVietPhonetic && (
+                    <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-900">
+                      {vocab.vietPhonetic}
+                    </span>
+                  )}
                   {showIPA && (
                     <span className="font-mono text-xs text-stone-500">{vocab.ipa}</span>
                   )}

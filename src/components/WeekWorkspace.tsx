@@ -29,6 +29,7 @@ interface WeekWorkspaceProps {
   record?: WeekRecord;
   hasNextWeek?: boolean;
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onMarkSkillDone?: (skill: SkillKey) => void;
@@ -43,6 +44,7 @@ export function WeekWorkspace({
   record,
   hasNextWeek = false,
   showIPA,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
   onMarkSkillDone,
@@ -180,6 +182,7 @@ export function WeekWorkspace({
           key={`vocab-${week?.id ?? specialty?.id}`}
           items={items}
           showIPA={showIPA}
+          showVietPhonetic={showVietPhonetic}
           isCompleted={Boolean(record?.skillsDone.reading)}
           onComplete={() => onMarkSkillDone?.('reading')}
           onGoNextTab={() => setActiveTab('listening')}
@@ -191,6 +194,7 @@ export function WeekWorkspace({
           key={`listen-${week?.id ?? specialty?.id}`}
           items={items}
           showIPA={showIPA}
+          showVietPhonetic={showVietPhonetic}
           speechRate={speechRate}
           onSpeechRateChange={onSpeechRateChange}
           onComplete={() => onMarkSkillDone?.('listening')}
@@ -203,6 +207,7 @@ export function WeekWorkspace({
           key={`speak-${week?.id ?? specialty?.id}`}
           items={items}
           showIPA={showIPA}
+          showVietPhonetic={showVietPhonetic}
           speechRate={speechRate}
           isCompleted={Boolean(record?.skillsDone.speaking)}
           onSpeechRateChange={onSpeechRateChange}
@@ -215,6 +220,7 @@ export function WeekWorkspace({
         <WritingPracticeTab
           key={`write-${week?.id ?? specialty?.id}`}
           items={items}
+          showVietPhonetic={showVietPhonetic}
           speechRate={speechRate}
           onSpeechRateChange={onSpeechRateChange}
           onComplete={() => onMarkSkillDone?.('writing')}
@@ -229,6 +235,7 @@ export function WeekWorkspace({
           hasNextWeek={hasNextWeek}
           bestScore={record?.bestScore ?? null}
           showIPA={showIPA}
+          showVietPhonetic={showVietPhonetic}
           speechRate={speechRate}
           onSpeechRateChange={onSpeechRateChange}
           onSubmitScore={onSubmitQuizScore}

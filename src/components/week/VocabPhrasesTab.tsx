@@ -15,6 +15,7 @@ import { speakEnglish, stopSpeaking } from '../../utils/speech';
 interface VocabPhrasesTabProps {
   items: VocabItem[];
   showIPA: boolean;
+  showVietPhonetic: boolean;
   isCompleted: boolean;
   onComplete: () => void;
   onGoNextTab: () => void;
@@ -23,6 +24,7 @@ interface VocabPhrasesTabProps {
 export function VocabPhrasesTab({
   items,
   showIPA,
+  showVietPhonetic,
   isCompleted,
   onComplete,
   onGoNextTab,
@@ -131,9 +133,11 @@ export function VocabPhrasesTab({
                       <h3 className="text-lg font-extrabold text-slate-900 sm:text-xl">
                         {item.english}
                       </h3>
-                      <span className="rounded-xl border border-amber-200/90 bg-amber-100 px-3 py-0.5 text-sm font-extrabold text-amber-900 sm:text-base">
-                        {item.vietPhonetic}
-                      </span>
+                      {showVietPhonetic && (
+                        <span className="rounded-xl border border-amber-200/90 bg-amber-100 px-3 py-0.5 text-sm font-extrabold text-amber-900 sm:text-base">
+                          {item.vietPhonetic}
+                        </span>
+                      )}
                       {showIPA && (
                         <span className="font-mono text-xs text-slate-500 sm:text-sm">
                           {item.ipa}
@@ -181,8 +185,14 @@ export function VocabPhrasesTab({
                 <div className="mt-3 ml-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 sm:ml-9">
                   <div className="text-xs sm:text-sm">
                     <span className="font-bold text-slate-800">{item.example.english}</span>
-                    <span className="mx-1.5 text-slate-300">·</span>
-                    <span className="font-semibold text-amber-800">{item.example.vietPhonetic}</span>
+                    {showVietPhonetic && (
+                      <>
+                        <span className="mx-1.5 text-slate-300">·</span>
+                        <span className="font-semibold text-amber-800">
+                          {item.example.vietPhonetic}
+                        </span>
+                      </>
+                    )}
                     <span className="block text-slate-500">→ {item.example.meaning}</span>
                   </div>
                   <button
@@ -267,11 +277,13 @@ export function VocabPhrasesTab({
                   <h3 className="text-3xl font-extrabold text-slate-900 sm:text-5xl">
                     {currentCard.english}
                   </h3>
-                  <div className="mt-4">
-                    <span className="inline-block rounded-2xl border border-amber-200 bg-amber-100 px-5 py-2 text-2xl font-extrabold text-amber-900 sm:text-3xl">
-                      {currentCard.vietPhonetic}
-                    </span>
-                  </div>
+                  {showVietPhonetic && (
+                    <div className="mt-4">
+                      <span className="inline-block rounded-2xl border border-amber-200 bg-amber-100 px-5 py-2 text-2xl font-extrabold text-amber-900 sm:text-3xl">
+                        {currentCard.vietPhonetic}
+                      </span>
+                    </div>
+                  )}
                   {showIPA && (
                     <p className="mt-3 font-mono text-base text-slate-500">{currentCard.ipa}</p>
                   )}
@@ -291,9 +303,11 @@ export function VocabPhrasesTab({
                   <p className="text-3xl font-extrabold text-blue-800">{currentCard.meaning}</p>
                   <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-4 text-left">
                     <p className="text-lg font-bold text-slate-900">{currentCard.example.english}</p>
-                    <p className="mt-1 inline-block rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-900">
-                      {currentCard.example.vietPhonetic}
-                    </p>
+                    {showVietPhonetic && (
+                      <p className="mt-1 inline-block rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-900">
+                        {currentCard.example.vietPhonetic}
+                      </p>
+                    )}
                     <p className="mt-1 text-sm text-slate-600">→ {currentCard.example.meaning}</p>
                   </div>
                 </div>

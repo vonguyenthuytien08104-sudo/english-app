@@ -19,6 +19,7 @@ import { SpeedToggle } from '../SpeedToggle';
 interface WritingSkillProps {
   topic: Topic;
   showIPA: boolean;
+  showVietPhonetic?: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onComplete: () => void;
@@ -30,6 +31,7 @@ type WritingMode = 'type' | 'scramble';
 export function WritingSkill({
   topic,
   showIPA,
+  showVietPhonetic = false,
   speechRate,
   onSpeechRateChange,
   onComplete,
@@ -236,9 +238,11 @@ export function WritingSkill({
 
           {/* Prominent Vietnamese Phonetic + Audio Hint */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <span className="rounded-2xl border border-amber-200 bg-amber-100/95 px-4 py-1.5 text-xl font-extrabold text-amber-900 sm:text-2xl">
-              {item.vietPhonetic}
-            </span>
+            {showVietPhonetic && (
+              <span className="rounded-2xl border border-amber-200 bg-amber-100/95 px-4 py-1.5 text-xl font-extrabold text-amber-900 sm:text-2xl">
+                {item.vietPhonetic}
+              </span>
+            )}
 
             <button
               id="writing-audio-hint-btn"
@@ -439,10 +443,12 @@ export function WritingSkill({
                 <div>
                   <p className="text-lg font-extrabold text-emerald-900">Chính xác!</p>
                   <p className="mt-0.5 text-sm text-emerald-800">
-                    <strong>{item.english}</strong> ({item.vietPhonetic}) — {item.meaning}
+                    <strong>{item.english}</strong>
+                    {showVietPhonetic && ` (${item.vietPhonetic})`} — {item.meaning}
                   </p>
                   <p className="mt-1 text-xs text-stone-600 sm:text-sm">
-                    Ví dụ: <em>{item.example.english}</em> ({item.example.vietPhonetic})
+                    Ví dụ: <em>{item.example.english}</em>
+                    {showVietPhonetic && ` (${item.example.vietPhonetic})`}
                   </p>
                 </div>
               </div>

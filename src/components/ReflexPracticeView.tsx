@@ -22,6 +22,7 @@ import { SpeedToggle } from './SpeedToggle';
 
 interface ReflexPracticeViewProps {
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
 }
@@ -30,6 +31,7 @@ type CategoryFilter = 'all' | ReflexDrillItem['category'];
 
 export function ReflexPracticeView({
   showIPA,
+  showVietPhonetic,
   speechRate,
   onSpeechRateChange,
 }: ReflexPracticeViewProps) {
@@ -298,7 +300,7 @@ export function ReflexPracticeView({
                   <p className="mt-1.5 text-xl font-extrabold text-slate-900 sm:text-2xl">
                     "{drill.promptEnglish}"
                   </p>
-                  {drill.promptVietPhonetic && !hideHints && (
+                  {showVietPhonetic && drill.promptVietPhonetic && !hideHints && (
                     <p className="mt-1.5 inline-block rounded-lg bg-white/90 px-2.5 py-0.5 text-sm font-bold text-amber-900 ring-1 ring-amber-200">
                       {drill.promptVietPhonetic}
                     </p>
@@ -338,9 +340,11 @@ export function ReflexPracticeView({
               <p className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
                 {drill.targetReplyEnglish}
               </p>
-              <p className="mt-2 inline-block rounded-xl border border-amber-200 bg-amber-100 px-4 py-1 text-lg font-extrabold text-amber-900">
-                {drill.targetReplyVietPhonetic}
-              </p>
+              {showVietPhonetic && (
+                <p className="mt-2 inline-block rounded-xl border border-amber-200 bg-amber-100 px-4 py-1 text-lg font-extrabold text-amber-900">
+                  {drill.targetReplyVietPhonetic}
+                </p>
+              )}
               {showIPA && (
                 <p className="mt-1.5 font-mono text-xs text-slate-500">{drill.targetReplyIpa}</p>
               )}

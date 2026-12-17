@@ -3,14 +3,17 @@ import { Clock, Eye, GraduationCap, RotateCcw, X } from 'lucide-react';
 import type { DailyGoalMinutes, PlacementResult, SpeechRate } from '../types/learning';
 import { IpaToggle } from './IpaToggle';
 import { SpeedToggle } from './SpeedToggle';
+import { VietPhoneticToggle } from './VietPhoneticToggle';
 
 interface SettingsModalProps {
   showIPA: boolean;
+  showVietPhonetic: boolean;
   speechRate: SpeechRate;
   dailyGoalMinutes: DailyGoalMinutes;
   previewUnlockAll: boolean;
   placementResult: PlacementResult | null;
   onToggleIPA: () => void;
+  onToggleVietPhonetic: () => void;
   onSpeechRateChange: (rate: SpeechRate) => void;
   onDailyGoalChange: (minutes: DailyGoalMinutes) => void;
   onTogglePreviewUnlockAll: () => void;
@@ -21,11 +24,13 @@ interface SettingsModalProps {
 
 export function SettingsModal({
   showIPA,
+  showVietPhonetic,
   speechRate,
   dailyGoalMinutes,
   previewUnlockAll,
   placementResult,
   onToggleIPA,
+  onToggleVietPhonetic,
   onSpeechRateChange,
   onDailyGoalChange,
   onTogglePreviewUnlockAll,
@@ -42,7 +47,7 @@ export function SettingsModal({
       aria-modal="true"
       aria-label="Cài đặt học tập"
     >
-      <div className="animate-fade-up w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+      <div className="animate-fade-up max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <h2 className="text-xl font-extrabold text-slate-900">Cài đặt hệ thống</h2>
           <button
@@ -142,6 +147,22 @@ export function SettingsModal({
                 50p/ngày
               </button>
             </div>
+          </div>
+
+          {/* Vietnamese Phonetic Toggle */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4">
+            <div>
+              <p className="text-sm font-bold text-slate-900">Phiên âm bồi tiếng Việt</p>
+              <p className="text-xs text-slate-500">
+                Bật hoặc tắt hiển thị cách đọc bồi tiếng Việt bên dưới từ và câu ví dụ
+              </p>
+            </div>
+            <VietPhoneticToggle
+              id="settings-viet-phonetic-toggle-btn"
+              showVietPhonetic={showVietPhonetic}
+              onToggle={onToggleVietPhonetic}
+              compact
+            />
           </div>
 
           {/* IPA Toggle */}
