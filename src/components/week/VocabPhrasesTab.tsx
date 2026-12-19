@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -19,6 +20,8 @@ interface VocabPhrasesTabProps {
   isCompleted: boolean;
   onComplete: () => void;
   onGoNextTab: () => void;
+  onToggleQuickSave?: (card: VocabItem) => void;
+  isWordSaved?: (idOrEnglish: string) => boolean;
 }
 
 export function VocabPhrasesTab({
@@ -28,6 +31,8 @@ export function VocabPhrasesTab({
   isCompleted,
   onComplete,
   onGoNextTab,
+  onToggleQuickSave,
+  isWordSaved,
 }: VocabPhrasesTabProps) {
   const [subView, setSubView] = useState<'list' | 'flashcard'>('list');
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
@@ -68,7 +73,7 @@ export function VocabPhrasesTab({
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-extrabold text-blue-700">
+          <span className="rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-extrabold text-orange-700">
             {items.length} từ & cụm câu
           </span>
           <span className="text-xs font-medium text-slate-500">
@@ -88,7 +93,7 @@ export function VocabPhrasesTab({
             type="button"
             onClick={() => setSubView('list')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              subView === 'list' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
+              subView === 'list' ? 'bg-white text-orange-600 shadow-xs' : 'text-slate-600'
             }`}
           >
             <List className="h-3.5 w-3.5" />
@@ -99,7 +104,7 @@ export function VocabPhrasesTab({
             type="button"
             onClick={() => setSubView('flashcard')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              subView === 'flashcard' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
+              subView === 'flashcard' ? 'bg-white text-orange-600 shadow-xs' : 'text-slate-600'
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -116,6 +121,7 @@ export function VocabPhrasesTab({
             const normKey = `${item.id}-norm`;
             const exKey = `${item.id}-ex`;
             const isHeard = heardIds.has(item.id);
+            const saved = isWordSaved?.(item.id) ?? false;
 
             return (
               <article
@@ -145,20 +151,35 @@ export function VocabPhrasesTab({
                       )}
                     </div>
 
-                    <p className="mt-2 pl-9 text-sm font-bold text-blue-700 sm:text-base">
+                    <p className="mt-2 pl-9 text-sm font-bold text-orange-600 sm:text-base">
                       {item.meaning}
                     </p>
                   </div>
 
-                  {/* Direct Slow 0.75x & Normal 1.0x Audio Buttons */}
+                  {/* Direct Slow 0.75x, Normal 1.0x & Quick Save Buttons */}
                   <div className="flex shrink-0 items-center gap-1.5">
+                    {onToggleQuickSave && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleQuickSave(item)}
+                        aria-label={saved ? `Bỏ lưu ${item.english}` : `Lưu ${item.english} vào bộ thẻ cá nhân`}
+                        title={saved ? 'Đã lưu vào Bộ thẻ cá nhân' : 'Lưu vào Bộ thẻ cá nhân'}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                          saved
+                            ? 'border-amber-300 bg-amber-100 text-amber-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-amber-300 hover:text-amber-700'
+                        }`}
+                      >
+                        <Bookmark className={`h-4 w-4 ${saved ? 'fill-amber-500' : ''}`} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handlePlay(item.english, 0.75, slowKey, item.id)}
                       className={`inline-flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-bold transition ${
                         speakingKey === slowKey
-                          ? 'bg-blue-600 text-white'
-                          : 'border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+                          ? 'bg-orange-500 text-white'
+                          : 'border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100'
                       }`}
                       title="Nghe chậm 0.75x (dễ nghe rõ từng âm)"
                     >
@@ -170,7 +191,7 @@ export function VocabPhrasesTab({
                       onClick={() => handlePlay(item.english, 1.0, normKey, item.id)}
                       className={`inline-flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-bold transition ${
                         speakingKey === normKey
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-emerald-600 text-white'
                           : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                       }`}
                       title="Nghe tốc độ bình thường 1.0x"

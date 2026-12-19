@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Search, Volume2 } from 'lucide-react';
+import { Bookmark, Search, Volume2 } from 'lucide-react';
 import { SIX_MONTH_STAGES, SIX_MONTH_WEEKS } from '../data/curriculum';
-import type { SpeechRate, Topic, WeekUnit } from '../types/learning';
+import type { SpeechRate, Topic, VocabItem, WeekUnit } from '../types/learning';
 import { speakEnglish } from '../utils/speech';
 import { ReadingSkill } from './skills/ReadingSkill';
 import { SpeedToggle } from './SpeedToggle';
@@ -13,6 +13,8 @@ interface VocabBankViewProps {
   showVietPhonetic: boolean;
   speechRate: SpeechRate;
   onSpeechRateChange: (rate: SpeechRate) => void;
+  onToggleQuickSave?: (card: VocabItem) => void;
+  isWordSaved?: (idOrEnglish: string) => boolean;
 }
 
 export function VocabBankView({
@@ -22,6 +24,8 @@ export function VocabBankView({
   showVietPhonetic,
   speechRate,
   onSpeechRateChange,
+  onToggleQuickSave,
+  isWordSaved,
 }: VocabBankViewProps) {
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -34,10 +38,10 @@ export function VocabBankView({
       titleVi: 'Ôn từ vựng hôm nay',
       titleEn: 'Daily Review',
       description: 'Ôn nhanh các từ vựng thuộc các tuần bạn đã mở khoá.',
-      accentBg: 'bg-blue-50',
-      accentText: 'text-blue-700',
-      accentRing: 'ring-blue-200',
-      progressColor: 'bg-blue-600',
+      accentBg: 'bg-orange-50',
+      accentText: 'text-orange-700',
+      accentRing: 'ring-orange-200',
+      progressColor: 'bg-orange-500',
       items,
     };
   }, [unlockedWeeks]);
@@ -72,7 +76,7 @@ export function VocabBankView({
     return (
       <div className="animate-fade-up mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-8 sm:py-7">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Ôn từ vựng hôm nay</h1>
+          <h1 className="font-display text-2xl font-extrabold text-slate-900">Ôn từ vựng hôm nay</h1>
           <p className="mt-1 text-sm text-slate-500">
             Lật thẻ flashcard để ghi nhớ sâu các từ vựng từ những tuần bạn đang theo học.
           </p>
@@ -97,10 +101,10 @@ export function VocabBankView({
     <div className="animate-fade-up mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-8 sm:py-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Kho từ thông dụng</h1>
+          <h1 className="font-display text-2xl font-extrabold text-slate-900">Kho từ thông dụng</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Tra cứu nhanh {allEntries.length} từ & mẫu câu cốt lõi theo lộ trình A0 → B1+ kèm phiên
-            âm bồi tiếng Việt và phát âm chuẩn Mỹ.
+            Tra cứu nhanh {allEntries.length} từ & mẫu câu cốt lõi theo lộ trình A0 → B1+ và bấm biểu
+            tượng lưu để thêm vào Bộ thẻ cá nhân.
           </p>
         </div>
         <SpeedToggle rate={speechRate} onChange={onSpeechRateChange} />
@@ -115,7 +119,7 @@ export function VocabBankView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm từ tiếng Anh, nghĩa tiếng Việt hoặc phiên âm..."
-            className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-blue-500"
+            className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-orange-400"
           />
         </div>
 
@@ -125,7 +129,7 @@ export function VocabBankView({
             onClick={() => setStageFilter('all')}
             className={`h-10 rounded-xl px-3.5 text-xs font-bold transition ${
               stageFilter === 'all'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-orange-500 text-white'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -138,7 +142,7 @@ export function VocabBankView({
               onClick={() => setStageFilter(st.id)}
               className={`h-10 rounded-xl px-3.5 text-xs font-bold transition ${
                 stageFilter === st.id
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-orange-500 text-white'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -150,46 +154,66 @@ export function VocabBankView({
 
       {/* Vocabulary Grid */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        {filtered.map(({ item, weekNumber, level }) => (
-          <div
-            key={item.id}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[var(--shadow-card)]"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-lg font-extrabold text-slate-900">{item.english}</span>
-                  {showVietPhonetic && (
-                    <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-extrabold text-amber-900">
-                      {item.vietPhonetic}
-                    </span>
-                  )}
-                  {showIPA && <span className="font-mono text-xs text-slate-500">{item.ipa}</span>}
+        {filtered.map(({ item, weekNumber, level }) => {
+          const saved = isWordSaved?.(item.id) ?? false;
+          return (
+            <div
+              key={item.id}
+              className="ff-card flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-lg font-extrabold text-slate-900">{item.english}</span>
+                    {showVietPhonetic && (
+                      <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-sm font-extrabold text-amber-900">
+                        {item.vietPhonetic}
+                      </span>
+                    )}
+                    {showIPA && <span className="font-mono text-xs text-slate-500">{item.ipa}</span>}
+                  </div>
+                  <p className="mt-1 text-sm font-semibold text-orange-600">{item.meaning}</p>
                 </div>
-                <p className="mt-1 text-sm font-semibold text-blue-700">{item.meaning}</p>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {onToggleQuickSave && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleQuickSave(item)}
+                      aria-label={saved ? `Bỏ lưu ${item.english}` : `Lưu ${item.english} vào bộ thẻ cá nhân`}
+                      title={saved ? 'Đã lưu vào Bộ thẻ cá nhân' : 'Lưu vào Bộ thẻ cá nhân'}
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                        saved
+                          ? 'border-amber-300 bg-amber-100 text-amber-700'
+                          : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-amber-300 hover:text-amber-700'
+                      }`}
+                    >
+                      <Bookmark className={`h-4 w-4 ${saved ? 'fill-amber-500' : ''}`} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => speakEnglish(item.english, { rate: speechRate })}
+                    aria-label={`Nghe từ ${item.english}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600 hover:bg-orange-100"
+                  >
+                    <Volume2 className="h-4.5 w-4.5" />
+                  </button>
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => speakEnglish(item.english, { rate: speechRate })}
-                aria-label={`Nghe từ ${item.english}`}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100"
-              >
-                <Volume2 className="h-4.5 w-4.5" />
-              </button>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+                <span>
+                  VD: <strong className="text-slate-700">{item.example.english}</strong>
+                  {showVietPhonetic && ` (${item.example.vietPhonetic})`}
+                </span>
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
+                  Tuần {weekNumber} · {level}
+                </span>
+              </div>
             </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-              <span>
-                VD: <strong className="text-slate-700">{item.example.english}</strong>
-                {showVietPhonetic && ` (${item.example.vietPhonetic})`}
-              </span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
-                Tuần {weekNumber} · {level}
-              </span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

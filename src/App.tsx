@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react';
 import { AlertCircle, Cloud, LogIn } from 'lucide-react';
 import { AiSpeakingView } from './components/AiSpeakingView';
 import { AuthScreen } from './components/AuthScreen';
+import { FlashcardStudioView } from './components/FlashcardStudioView';
 import { GrammarCenterView } from './components/GrammarCenterView';
 import { HistoryView } from './components/HistoryView';
+import { MiniGamesHubView } from './components/MiniGamesHubView';
+import { MochiMascot } from './components/MochiMascot';
 import { OverviewView } from './components/OverviewView';
 import { PlacementTestScreen } from './components/PlacementTestScreen';
 import { ReflexPracticeView } from './components/ReflexPracticeView';
@@ -32,6 +35,8 @@ export function App() {
     isWeekUnlocked,
     getCurrentWeek,
     savePlacementResult,
+    addXp,
+    markWordMastered,
     markGrammarDone,
     markWeekSkillDone,
     recordWeeklyQuiz,
@@ -40,13 +45,23 @@ export function App() {
     setSpeechRate,
     setDailyGoalMinutes,
     setViewMode,
+    setTheme,
+    toggleTheme,
+    setFontSize,
     togglePreviewUnlockAll,
+    createCustomDeck,
+    deleteCustomDeck,
+    addCardToDeck,
+    removeCardFromDeck,
+    toggleQuickSaveWord,
+    isWordSaved,
     resetAllProgress,
   } = useAppState(user?.id ?? null, displayName);
 
-  const [activeSection, setActiveSection] = useState<NavSection>('roadmap-6m');
+  const [activeSection, setActiveSection] = useState<NavSection>('overview');
   const [activeSpecialtyId, setActiveSpecialtyId] = useState<string | null>(null);
   const [selectedWeek, setSelectedWeek] = useState<WeekUnit | null>(null);
+  const [gameInitialDeckId, setGameInitialDeckId] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -66,9 +81,17 @@ export function App() {
     [activeSpecialtyId]
   );
 
+  const savedCardsCount = useMemo(
+    () => state.settings.customDecks.reduce((sum, deck) => sum + deck.items.length, 0),
+    [state.settings.customDecks]
+  );
+
   const handleSelectSection = (section: NavSection, specialtyId?: string) => {
     setActiveSection(section);
     setSelectedWeek(null);
+    if (section !== 'mini-games') {
+      setGameInitialDeckId(null);
+    }
     if (section === 'specialty' && specialtyId) {
       setActiveSpecialtyId(specialtyId);
     } else {
@@ -95,7 +118,7 @@ export function App() {
     savePlacementResult(result);
     setRetakePlacementOpen(false);
     setSelectedWeek(null);
-    setActiveSection(targetSection);
+    setActiveSection(targetSection === 'roadmap-6m' ? 'overview' : targetSection);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -107,13 +130,15 @@ export function App() {
       return activeSpecialty.titleVi;
     }
     const labels: Record<NavSection, string> = {
-      overview: 'Tổng quan',
+      overview: 'Trang chủ & Cây XP',
+      'mini-games': '3 Mini-game Ôn từ',
+      'vocab-today': 'Ôn thẻ đa chế độ',
+      'custom-decks': 'Bộ thẻ cá nhân',
       'grammar-center': 'Ngữ pháp & Ghép câu',
       'roadmap-6m': 'Lộ trình 6 tháng',
       'roadmap-adv': 'Lộ trình Nâng cao',
       'current-week': `Tuần ${current6mWeek.weekNumber} đang học`,
       history: 'Lịch sử & Ôn tập',
-      'vocab-today': 'Ôn từ vựng hôm nay',
       'vocab-bank': 'Kho từ thông dụng',
       specialty: 'Chuyên ngành',
       'reflex-practice': 'Luyện Phản xạ & Phát âm',
@@ -125,13 +150,13 @@ export function App() {
   // 1. Loading Auth or Cloud Progress
   if (authLoading || (user && isCloudHydrating)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F8FC]">
+      <div className="flex min-h-screen items-center justify-center bg-[#FFFBF5]">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-lg font-extrabold text-white shadow-sm">
-            E
+          <div className="flex justify-center">
+            <MochiMascot mood="happy" size="md" />
           </div>
-          <p className="mt-3 text-sm font-semibold text-slate-500">
-            {authLoading ? 'Đang kiểm tra tài khoản...' : 'Đang tải tiến độ học từ đám mây...'}
+          <p className="mt-3 text-sm font-bold text-slate-600">
+            {authLoading ? 'Mochi đang kiểm tra tài khoản...' : 'Mochi đang tải tiến độ học từ đám mây...'}
           </p>
         </div>
       </div>
@@ -167,12 +192,15 @@ export function App() {
     : null;
 
   return (
-    <div className="flex min-h-screen bg-[#F7F8FC] text-slate-900">
+    <div className="flex min-h-screen bg-[#FFFBF5] text-slate-900">
       <Sidebar
         activeSection={activeSection}
         activeSpecialtyId={activeSpecialtyId}
         currentWeekNumber={current6mWeek.weekNumber}
         completedGrammarCount={state.settings.completedGrammarIds.length}
+        xp={state.settings.xp}
+        customDecksCount={state.settings.customDecks.length}
+        savedCardsCount={savedCardsCount}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileMenuOpen}
         userEmail={user?.email ?? null}
@@ -191,14 +219,17 @@ export function App() {
         <TopBar
           currentTitle={topBarTitle}
           showOverviewCrumb={activeSection !== 'overview' || Boolean(selectedWeek)}
-          dailyGoalMinutes={state.settings.dailyGoalMinutes}
+          xp={state.settings.xp}
+          theme={state.settings.theme}
+          fontSize={state.settings.fontSize}
           showIPA={state.settings.showIPA}
           showVietPhonetic={state.settings.showVietPhonetic}
           previewUnlockAll={state.settings.previewUnlockAll}
           onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onGoOverview={() => handleSelectSection('overview')}
-          onDailyGoalChange={setDailyGoalMinutes}
+          onToggleTheme={toggleTheme}
+          onFontSizeChange={setFontSize}
           onToggleIPA={toggleShowIPA}
           onToggleVietPhonetic={toggleShowVietPhonetic}
           onOpenSettings={() => setShowSettings(true)}
@@ -211,14 +242,14 @@ export function App() {
                 <Cloud className="h-4 w-4 shrink-0 text-amber-600" />
                 <span>
                   Bạn đang ở chế độ <strong>Học thử</strong> (lưu tạm trên máy này). Đăng nhập để
-                  đồng bộ tiến độ lên đám mây!
+                  đồng bộ XP, tiến độ & bộ thẻ cá nhân!
                 </span>
               </div>
               <button
                 id="guest-banner-login-btn"
                 type="button"
                 onClick={() => setShowAuthModal(true)}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-orange-500 px-3 text-xs font-extrabold text-white hover:bg-orange-600"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span>Đăng nhập để lưu tiến độ</span>
@@ -249,6 +280,8 @@ export function App() {
               onSpeechRateChange={setSpeechRate}
               onMarkSkillDone={(skill) => markWeekSkillDone(selectedWeek.id, skill)}
               onSubmitQuizScore={(score) => recordWeeklyQuiz(selectedWeek, score)}
+              onToggleQuickSave={toggleQuickSaveWord}
+              isWordSaved={isWordSaved}
               onGoNextWeek={() => {
                 if (nextWeekForSelected) {
                   setSelectedWeek(nextWeekForSelected);
@@ -263,15 +296,57 @@ export function App() {
             />
           ) : activeSection === 'overview' ? (
             <OverviewView
+              displayName={displayName}
               currentWeek={current6mWeek}
               dailyGoalMinutes={state.settings.dailyGoalMinutes}
               streakCount={state.streakCount}
+              xp={state.settings.xp}
+              dailyXp={state.settings.dailyXp}
+              masteredWordsCount={state.settings.masteredWordIds.length}
+              customDecksCount={state.settings.customDecks.length}
+              savedCardsCount={savedCardsCount}
               placementResult={state.settings.placementResult}
               completedGrammarCount={state.settings.completedGrammarIds.length}
               getWeekRecord={getWeekRecord}
               onStartCurrentWeek={() => handleOpenWeek(current6mWeek)}
               onOpenPlacementTest={() => setRetakePlacementOpen(true)}
               onNavigate={handleSelectSection}
+            />
+          ) : activeSection === 'mini-games' ? (
+            <MiniGamesHubView
+              unlockedWeeks={unlocked6mWeeks}
+              customDecks={state.settings.customDecks}
+              initialDeckId={gameInitialDeckId}
+              showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
+              speechRate={state.settings.speechRate}
+              onSpeechRateChange={setSpeechRate}
+              onEarnXp={addXp}
+              onWordMastered={(wordId) => markWordMastered(wordId, true)}
+            />
+          ) : activeSection === 'vocab-today' || activeSection === 'custom-decks' ? (
+            <FlashcardStudioView
+              initialTab={activeSection === 'custom-decks' ? 'decks' : 'study'}
+              unlockedWeeks={unlocked6mWeeks}
+              customDecks={state.settings.customDecks}
+              masteredWordIds={state.settings.masteredWordIds}
+              showIPA={state.settings.showIPA}
+              showVietPhonetic={state.settings.showVietPhonetic}
+              speechRate={state.settings.speechRate}
+              onSpeechRateChange={setSpeechRate}
+              onEarnXp={addXp}
+              onMarkWordMastered={markWordMastered}
+              onCreateDeck={createCustomDeck}
+              onDeleteDeck={deleteCustomDeck}
+              onAddCardToDeck={addCardToDeck}
+              onRemoveCardFromDeck={removeCardFromDeck}
+              onToggleQuickSave={toggleQuickSaveWord}
+              isWordSaved={isWordSaved}
+              onPlayDeckInGames={(deckId) => {
+                setGameInitialDeckId(deckId);
+                setActiveSection('mini-games');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
           ) : activeSection === 'grammar-center' ? (
             <GrammarCenterView
@@ -309,14 +384,16 @@ export function App() {
               getWeekRecord={getWeekRecord}
               onSelectWeek={handleOpenWeek}
             />
-          ) : activeSection === 'vocab-today' || activeSection === 'vocab-bank' ? (
+          ) : activeSection === 'vocab-bank' ? (
             <VocabBankView
-              mode={activeSection === 'vocab-today' ? 'today' : 'bank'}
+              mode="bank"
               unlockedWeeks={unlocked6mWeeks}
               showIPA={state.settings.showIPA}
               showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
+              onToggleQuickSave={toggleQuickSaveWord}
+              isWordSaved={isWordSaved}
             />
           ) : activeSection === 'specialty' && activeSpecialty ? (
             <WeekWorkspace
@@ -326,6 +403,8 @@ export function App() {
               showVietPhonetic={state.settings.showVietPhonetic}
               speechRate={state.settings.speechRate}
               onSpeechRateChange={setSpeechRate}
+              onToggleQuickSave={toggleQuickSaveWord}
+              isWordSaved={isWordSaved}
               onBack={() => handleSelectSection('roadmap-6m')}
             />
           ) : activeSection === 'reflex-practice' ? (
@@ -348,12 +427,16 @@ export function App() {
 
       {showSettings && (
         <SettingsModal
+          theme={state.settings.theme}
+          fontSize={state.settings.fontSize}
           showIPA={state.settings.showIPA}
           showVietPhonetic={state.settings.showVietPhonetic}
           speechRate={state.settings.speechRate}
           dailyGoalMinutes={state.settings.dailyGoalMinutes}
           previewUnlockAll={state.settings.previewUnlockAll}
           placementResult={state.settings.placementResult}
+          onThemeChange={setTheme}
+          onFontSizeChange={setFontSize}
           onToggleIPA={toggleShowIPA}
           onToggleVietPhonetic={toggleShowVietPhonetic}
           onSpeechRateChange={setSpeechRate}

@@ -1,20 +1,23 @@
 import {
+  Bookmark,
   BookOpen,
   Briefcase,
   Clock,
   Cloud,
   CloudOff,
+  Gamepad2,
   GraduationCap,
   Home,
+  Layers,
   Library,
   LogIn,
   LogOut,
   MessageSquare,
   Mic,
-  RefreshCw,
   Rocket,
   Route,
   Sparkles,
+  Sprout,
   X,
   Zap,
 } from 'lucide-react';
@@ -22,12 +25,17 @@ import { GRAMMAR_LESSONS } from '../data/grammarLessons';
 import { SPECIALTY_TRACKS } from '../data/specialties';
 import type { CloudSyncStatus } from '../hooks/useAppState';
 import type { NavSection } from '../types/learning';
+import { getXpStageInfo } from '../utils/xp';
+import { MochiMascot } from './MochiMascot';
 
 interface SidebarProps {
   activeSection: NavSection;
   activeSpecialtyId: string | null;
   currentWeekNumber: number;
   completedGrammarCount: number;
+  xp: number;
+  customDecksCount: number;
+  savedCardsCount: number;
   collapsed: boolean;
   mobileOpen: boolean;
   userEmail: string | null;
@@ -44,6 +52,9 @@ export function Sidebar({
   activeSpecialtyId,
   currentWeekNumber,
   completedGrammarCount,
+  xp,
+  customDecksCount,
+  savedCardsCount,
   collapsed,
   mobileOpen,
   userEmail,
@@ -54,10 +65,12 @@ export function Sidebar({
   onOpenAuth,
   onSignOut,
 }: SidebarProps) {
+  const xpStage = getXpStageInfo(xp);
+
   const navBtnClass = (isActive: boolean) =>
-    `flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+    `flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
       isActive
-        ? 'bg-blue-50 text-blue-600 font-semibold'
+        ? 'bg-orange-50 text-orange-600 font-extrabold shadow-2xs ring-1 ring-orange-200/80'
         : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
     }`;
 
@@ -74,15 +87,20 @@ export function Sidebar({
       <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4">
         <button
           type="button"
-          onClick={() => handleClick('roadmap-6m')}
+          onClick={() => handleClick('overview')}
           className="flex items-center gap-2.5 text-left"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-base font-extrabold text-white shadow-sm">
-            E
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-sm">
+            <MochiMascot mood="happy" size="xs" />
           </div>
-          <span className="text-base font-extrabold tracking-tight text-slate-900">
-            EnglishForMe
-          </span>
+          <div className="leading-tight">
+            <span className="block font-display text-base font-black tracking-tight text-slate-900">
+              ForumFlash
+            </span>
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-orange-600">
+              EnglishForMe
+            </span>
+          </div>
         </button>
 
         <button
@@ -95,11 +113,36 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* 4 Navigation Groups */}
-      <nav aria-label="Menu điều hướng chính" className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-        {/* Group 1: Lộ trình học */}
+      {/* Mochi Mini XP Companion Card */}
+      <div className="px-3 pt-3">
+        <button
+          type="button"
+          onClick={() => handleClick('overview')}
+          className="w-full rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3 text-left transition hover:border-emerald-300"
+        >
+          <div className="flex items-center justify-between text-xs font-extrabold">
+            <span className="inline-flex items-center gap-1 text-emerald-700">
+              <Sprout className="h-3.5 w-3.5" />
+              Lv.{xpStage.level} · {xpStage.title}
+            </span>
+            <span className="text-orange-600">{xp} XP</span>
+          </div>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/90">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+              style={{ width: `${Math.max(8, xpStage.progressPct)}%` }}
+            />
+          </div>
+        </button>
+      </div>
+
+      {/* Navigation Groups */}
+      <nav aria-label="Menu điều hướng chính" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {/* Group 1: ForumFlash & Ôn tập */}
         <div>
-          <p className="mb-2 px-3 text-xs font-semibold text-slate-400">Lộ trình học</p>
+          <p className="mb-2 px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            ForumFlash & Mochi
+          </p>
           <div className="space-y-1">
             <button
               id="nav-overview"
@@ -108,22 +151,63 @@ export function Sidebar({
               className={navBtnClass(activeSection === 'overview')}
             >
               <Home className="h-4.5 w-4.5 shrink-0" />
-              <span className="truncate">Tổng quan</span>
+              <span className="truncate">Trang chủ & Cây XP</span>
             </button>
 
             <button
-              id="nav-grammar-center"
+              id="nav-mini-games"
               type="button"
-              onClick={() => handleClick('grammar-center')}
-              className={navBtnClass(activeSection === 'grammar-center')}
+              onClick={() => handleClick('mini-games')}
+              className={navBtnClass(activeSection === 'mini-games')}
             >
-              <GraduationCap className="h-4.5 w-4.5 shrink-0" />
-              <span className="truncate">Ngữ pháp & Ghép câu</span>
-              <span className="ml-auto rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">
-                {completedGrammarCount}/{GRAMMAR_LESSONS.length}
+              <Gamepad2 className="h-4.5 w-4.5 shrink-0 text-orange-500" />
+              <span className="truncate">Mini-game Ôn từ</span>
+              <span className="ml-auto shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-orange-700">
+                3 game
               </span>
             </button>
 
+            <button
+              id="nav-vocab-today"
+              type="button"
+              onClick={() => handleClick('vocab-today')}
+              className={navBtnClass(activeSection === 'vocab-today')}
+            >
+              <Layers className="h-4.5 w-4.5 shrink-0 text-emerald-600" />
+              <span className="truncate">Ôn thẻ đa chế độ</span>
+            </button>
+
+            <button
+              id="nav-custom-decks"
+              type="button"
+              onClick={() => handleClick('custom-decks')}
+              className={navBtnClass(activeSection === 'custom-decks')}
+            >
+              <Bookmark className="h-4.5 w-4.5 shrink-0 text-amber-500" />
+              <span className="truncate">Bộ thẻ cá nhân</span>
+              <span className="ml-auto rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                {savedCardsCount > 0 ? savedCardsCount : customDecksCount}
+              </span>
+            </button>
+
+            <button
+              id="nav-vocab-bank"
+              type="button"
+              onClick={() => handleClick('vocab-bank')}
+              className={navBtnClass(activeSection === 'vocab-bank')}
+            >
+              <Library className="h-4.5 w-4.5 shrink-0" />
+              <span className="truncate">Kho từ thông dụng</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Group 2: Lộ trình học */}
+        <div>
+          <p className="mb-2 px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            Lộ trình học
+          </p>
+          <div className="space-y-1">
             <button
               id="nav-roadmap-6m"
               type="button"
@@ -155,6 +239,19 @@ export function Sidebar({
             </button>
 
             <button
+              id="nav-grammar-center"
+              type="button"
+              onClick={() => handleClick('grammar-center')}
+              className={navBtnClass(activeSection === 'grammar-center')}
+            >
+              <GraduationCap className="h-4.5 w-4.5 shrink-0" />
+              <span className="truncate">Ngữ pháp & Ghép câu</span>
+              <span className="ml-auto rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">
+                {completedGrammarCount}/{GRAMMAR_LESSONS.length}
+              </span>
+            </button>
+
+            <button
               id="nav-history"
               type="button"
               onClick={() => handleClick('history')}
@@ -166,58 +263,11 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* Group 2: Từ vựng */}
+        {/* Group 3: Chuyên ngành & Phản xạ */}
         <div>
-          <p className="mb-2 px-3 text-xs font-semibold text-slate-400">Từ vựng</p>
-          <div className="space-y-1">
-            <button
-              id="nav-vocab-today"
-              type="button"
-              onClick={() => handleClick('vocab-today')}
-              className={navBtnClass(activeSection === 'vocab-today')}
-            >
-              <RefreshCw className="h-4.5 w-4.5 shrink-0" />
-              <span className="truncate">Ôn từ vựng hôm nay</span>
-            </button>
-
-            <button
-              id="nav-vocab-bank"
-              type="button"
-              onClick={() => handleClick('vocab-bank')}
-              className={navBtnClass(activeSection === 'vocab-bank')}
-            >
-              <Library className="h-4.5 w-4.5 shrink-0" />
-              <span className="truncate">Kho từ thông dụng</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Group 3: Chuyên ngành */}
-        <div>
-          <p className="mb-2 px-3 text-xs font-semibold text-slate-400">Chuyên ngành</p>
-          <div className="space-y-1">
-            {SPECIALTY_TRACKS.map((spec) => {
-              const Icon = spec.icon === 'briefcase' ? Briefcase : MessageSquare;
-              const isActive = activeSection === 'specialty' && activeSpecialtyId === spec.id;
-              return (
-                <button
-                  key={spec.id}
-                  id={`nav-spec-${spec.id}`}
-                  type="button"
-                  onClick={() => handleClick('specialty', spec.id)}
-                  className={navBtnClass(isActive)}
-                >
-                  <Icon className="h-4.5 w-4.5 shrink-0" />
-                  <span className="truncate">{spec.titleVi}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Group 4: Luyện tập & Kỹ năng */}
-        <div>
-          <p className="mb-2 px-3 text-xs font-semibold text-slate-400">Luyện tập & Kỹ năng</p>
+          <p className="mb-2 px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            Kỹ năng & Chuyên ngành
+          </p>
           <div className="space-y-1">
             <button
               id="nav-reflex-practice"
@@ -237,8 +287,25 @@ export function Sidebar({
             >
               <Mic className="h-4.5 w-4.5 shrink-0" />
               <span className="truncate">Trợ lý AI Luyện nói</span>
-              <Sparkles className="ml-auto h-3.5 w-3.5 shrink-0 text-indigo-500" />
+              <Sparkles className="ml-auto h-3.5 w-3.5 shrink-0 text-orange-500" />
             </button>
+
+            {SPECIALTY_TRACKS.map((spec) => {
+              const Icon = spec.icon === 'briefcase' ? Briefcase : MessageSquare;
+              const isActive = activeSection === 'specialty' && activeSpecialtyId === spec.id;
+              return (
+                <button
+                  key={spec.id}
+                  id={`nav-spec-${spec.id}`}
+                  type="button"
+                  onClick={() => handleClick('specialty', spec.id)}
+                  className={navBtnClass(isActive)}
+                >
+                  <Icon className="h-4.5 w-4.5 shrink-0" />
+                  <span className="truncate">{spec.titleVi}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </nav>
@@ -248,7 +315,7 @@ export function Sidebar({
         {userEmail ? (
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-sm font-extrabold text-white">
                 {avatarInitial}
               </div>
               <div className="min-w-0 flex-1">
@@ -260,7 +327,7 @@ export function Sidebar({
             <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold">
                 {syncStatus === 'syncing' ? (
-                  <span className="text-blue-600">Đang đồng bộ...</span>
+                  <span className="text-orange-600">Đang đồng bộ...</span>
                 ) : syncStatus === 'error' ? (
                   <span className="inline-flex items-center gap-1 text-amber-700">
                     <CloudOff className="h-3.5 w-3.5" />
@@ -289,7 +356,7 @@ export function Sidebar({
           <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3">
             <p className="text-xs font-bold text-amber-950">Đang học thử (Khách)</p>
             <p className="mt-0.5 text-[11px] text-amber-800">
-              Đăng nhập để đồng bộ tiến độ lên đám mây.
+              Đăng nhập để đồng bộ tiến độ, XP & bộ thẻ cá nhân.
             </p>
             <button
               id="sidebar-login-btn"
@@ -298,7 +365,7 @@ export function Sidebar({
                 onCloseMobile();
                 onOpenAuth();
               }}
-              className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700"
+              className="ff-btn-primary mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-white"
             >
               <LogIn className="h-3.5 w-3.5" />
               <span>Đăng nhập / Đăng ký</span>

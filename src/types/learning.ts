@@ -10,6 +10,10 @@ export type DailyGoalMinutes = 30 | 50;
 
 export type ViewMode = 'grid' | 'list';
 
+export type ThemeMode = 'light' | 'dark';
+
+export type FontSize = 'sm' | 'md' | 'lg';
+
 export type PlacementLevel = 'A0' | 'A1' | 'A2' | 'B1';
 
 export interface PlacementResult {
@@ -30,6 +34,8 @@ export type NavSection =
   | 'history'
   | 'vocab-today'
   | 'vocab-bank'
+  | 'mini-games'
+  | 'custom-decks'
   | 'specialty'
   | 'reflex-practice'
   | 'ai-speaking';
@@ -200,6 +206,16 @@ export interface QuizAttempt {
   dateIso: string;
 }
 
+export interface CustomDeck {
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+  color: 'orange' | 'emerald' | 'sky' | 'amber' | 'rose';
+  createdAt: string;
+  items: VocabItem[];
+}
+
 export interface AppState {
   weekRecords: Record<string, WeekRecord>;
   quizHistory: QuizAttempt[];
@@ -209,9 +225,16 @@ export interface AppState {
     speechRate: SpeechRate;
     dailyGoalMinutes: DailyGoalMinutes;
     viewMode: ViewMode;
+    theme: ThemeMode;
+    fontSize: FontSize;
     previewUnlockAll: boolean;
     placementResult: PlacementResult | null;
     completedGrammarIds: string[];
+    xp: number;
+    dailyXp: number;
+    dailyXpDate: string;
+    masteredWordIds: string[];
+    customDecks: CustomDeck[];
   };
   streakCount: number;
 }

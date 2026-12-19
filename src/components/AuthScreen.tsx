@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AuthResult } from '../hooks/useAuth';
+import { MochiMascot } from './MochiMascot';
 
 interface AuthScreenProps {
   isModal?: boolean;
@@ -77,7 +78,7 @@ export function AuthScreen({
   };
 
   const card = (
-    <div className="animate-fade-up relative w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl sm:p-8">
+    <div className="animate-fade-up ff-card relative w-full max-w-md rounded-3xl border border-orange-200/80 bg-white p-6 shadow-xl sm:p-8">
       {isModal && onClose && (
         <button
           type="button"
@@ -89,18 +90,18 @@ export function AuthScreen({
         </button>
       )}
 
-      {/* Brand */}
+      {/* Brand with Mochi */}
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-extrabold text-white shadow-sm">
-          E
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-sm">
+          <MochiMascot mood="happy" size="xs" />
         </div>
         <div>
-          <span className="block text-lg font-extrabold tracking-tight text-slate-900">
-            EnglishForMe
+          <span className="block font-display text-lg font-black tracking-tight text-slate-900">
+            ForumFlash · EnglishForMe
           </span>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-            <Cloud className="h-3.5 w-3.5 text-blue-600" />
-            Đồng bộ tiến độ trên đám mây
+            <Cloud className="h-3.5 w-3.5 text-orange-500" />
+            Học tiếng Anh cùng Mochi & đồng bộ đám mây
           </span>
         </div>
       </div>
@@ -116,7 +117,7 @@ export function AuthScreen({
             setInfoMsg(null);
           }}
           className={`rounded-xl py-2.5 transition ${
-            mode === 'login' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            mode === 'login' ? 'bg-white text-orange-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           Đăng nhập
@@ -217,7 +218,7 @@ export function AuthScreen({
           id="auth-submit-btn"
           type="submit"
           disabled={submitting}
-          className="h-12 w-full rounded-2xl bg-blue-600 text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-55"
+          className="ff-btn-primary h-12 w-full rounded-2xl text-sm font-extrabold text-white disabled:opacity-55"
         >
           {submitting
             ? 'Đang xử lý...'
@@ -239,7 +240,7 @@ export function AuthScreen({
             id="auth-guest-btn"
             type="button"
             onClick={onContinueAsGuest}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700"
+            className="ff-btn-secondary inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold"
           >
             <Sparkles className="h-4 w-4 text-amber-500" />
             <span>Học thử không cần tài khoản</span>
@@ -267,7 +268,7 @@ export function AuthScreen({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F8FC] px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[#FFFBF5] px-4 py-10">
       {card}
     </div>
   );

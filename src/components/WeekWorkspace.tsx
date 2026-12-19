@@ -12,6 +12,7 @@ import type {
   SkillKey,
   SpecialtyTrack,
   SpeechRate,
+  VocabItem,
   WeekRecord,
   WeekUnit,
 } from '../types/learning';
@@ -35,6 +36,8 @@ interface WeekWorkspaceProps {
   onMarkSkillDone?: (skill: SkillKey) => void;
   onSubmitQuizScore?: (score: number) => void;
   onGoNextWeek?: () => void;
+  onToggleQuickSave?: (card: VocabItem) => void;
+  isWordSaved?: (idOrEnglish: string) => boolean;
   onBack: () => void;
 }
 
@@ -50,6 +53,8 @@ export function WeekWorkspace({
   onMarkSkillDone,
   onSubmitQuizScore,
   onGoNextWeek,
+  onToggleQuickSave,
+  isWordSaved,
   onBack,
 }: WeekWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('reading');
@@ -186,6 +191,8 @@ export function WeekWorkspace({
           isCompleted={Boolean(record?.skillsDone.reading)}
           onComplete={() => onMarkSkillDone?.('reading')}
           onGoNextTab={() => setActiveTab('listening')}
+          onToggleQuickSave={onToggleQuickSave}
+          isWordSaved={isWordSaved}
         />
       )}
 

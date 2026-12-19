@@ -4,12 +4,16 @@ import { supabase } from '../lib/supabase';
 import type {
   AppState,
   CurriculumTrack,
+  CustomDeck,
   DailyGoalMinutes,
+  FontSize,
   PlacementResult,
   QuizAttempt,
   SkillKey,
   SpeechRate,
+  ThemeMode,
   ViewMode,
+  VocabItem,
   WeekRecord,
   WeekUnit,
 } from '../types/learning';
@@ -17,6 +21,30 @@ import type {
 const STORAGE_KEY = 'englishforme_state_v1';
 
 export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
+
+function getTodayDateKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export const DEFAULT_SAVED_DECK_ID = 'deck-saved-default';
+
+function createDefaultDecks(): CustomDeck[] {
+  return [
+    {
+      id: DEFAULT_SAVED_DECK_ID,
+      title: 'Từ đã lưu của tôi',
+      description: 'Bộ thẻ cá nhân lưu nhanh các từ hay quên hoặc cần ôn lại hằng ngày.',
+      emoji: '⭐',
+      color: 'orange',
+      createdAt: new Date().toISOString(),
+      items: [],
+    },
+  ];
+}
 
 const EMPTY_WEEK_RECORD: WeekRecord = {
   passed: false,
@@ -31,6 +59,15 @@ const EMPTY_WEEK_RECORD: WeekRecord = {
   },
 };
 
+function sanitizeDecks(raw: unknown): CustomDeck[] {
+  if (!Array.isArray(raw) || raw.length === 0) return createDefaultDecks();
+  const valid = raw.filter(
+    (d): d is CustomDeck =>
+      Boolean(d && typeof d === 'object' && typeof (d as CustomDeck).id === 'string' && Array.isArray((d as CustomDeck).items))
+  );
+  return valid.length > 0 ? valid : createDefaultDecks();
+}
+
 function createInitialState(): AppState {
   return {
     weekRecords: {},
@@ -41,9 +78,16 @@ function createInitialState(): AppState {
       speechRate: 0.75,
       dailyGoalMinutes: 30,
       viewMode: 'grid',
+      theme: 'light',
+      fontSize: 'md',
       previewUnlockAll: false,
       placementResult: null,
       completedGrammarIds: [],
+      xp: 0,
+      dailyXp: 0,
+      dailyXpDate: getTodayDateKey(),
+      masteredWordIds: [],
+      customDecks: createDefaultDecks(),
     },
     streakCount: 0,
   };
@@ -56,6 +100,9 @@ function loadLocalState(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<AppState>;
+    const today = getTodayDateKey();
+    const savedDailyDate =
+      typeof parsed.settings?.dailyXpDate === 'string' ? parsed.settings.dailyXpDate : today;
     return {
       weekRecords:
         parsed.weekRecords && typeof parsed.weekRecords === 'object' ? parsed.weekRecords : {},
@@ -72,11 +119,26 @@ function loadLocalState(): AppState {
         speechRate: parsed.settings?.speechRate === 1.0 ? 1.0 : 0.75,
         dailyGoalMinutes: parsed.settings?.dailyGoalMinutes === 50 ? 50 : 30,
         viewMode: parsed.settings?.viewMode === 'list' ? 'list' : 'grid',
+        theme: parsed.settings?.theme === 'dark' ? 'dark' : 'light',
+        fontSize:
+          parsed.settings?.fontSize === 'sm' || parsed.settings?.fontSize === 'lg'
+            ? parsed.settings.fontSize
+            : 'md',
         previewUnlockAll: Boolean(parsed.settings?.previewUnlockAll),
         placementResult: parsed.settings?.placementResult ?? null,
         completedGrammarIds: Array.isArray(parsed.settings?.completedGrammarIds)
           ? parsed.settings.completedGrammarIds
           : [],
+        xp: typeof parsed.settings?.xp === 'number' && parsed.settings.xp >= 0 ? parsed.settings.xp : 0,
+        dailyXp:
+          savedDailyDate === today && typeof parsed.settings?.dailyXp === 'number'
+            ? parsed.settings.dailyXp
+            : 0,
+        dailyXpDate: today,
+        masteredWordIds: Array.isArray(parsed.settings?.masteredWordIds)
+          ? parsed.settings.masteredWordIds
+          : [],
+        customDecks: sanitizeDecks(parsed.settings?.customDecks),
       },
       streakCount: typeof parsed.streakCount === 'number' ? parsed.streakCount : 0,
     };
@@ -167,6 +229,15 @@ export function useAppState(userId: string | null, displayName: string) {
     }
   }, [state]);
 
+  // Apply Light/Dark theme and Font Size to document root
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.dataset.theme = state.settings.theme;
+    root.dataset.fontSize = state.settings.fontSize;
+    root.classList.toggle('dark', state.settings.theme === 'dark');
+  }, [state.settings.theme, state.settings.fontSize]);
+
   // Auto-load progress from Supabase when logged in
   useEffect(() => {
     if (!userId || !supabase) {
@@ -199,6 +270,9 @@ export function useAppState(userId: string | null, displayName: string) {
 
       if (data) {
         const base = createInitialState();
+        const today = getTodayDateKey();
+        const savedDailyDate =
+          typeof data.settings?.dailyXpDate === 'string' ? data.settings.dailyXpDate : today;
         const cloudState: AppState = {
           weekRecords: data.week_records && typeof data.week_records === 'object' ? data.week_records : {},
           quizHistory: Array.isArray(data.quiz_history) ? data.quiz_history : [],
@@ -215,11 +289,26 @@ export function useAppState(userId: string | null, displayName: string) {
             speechRate: data.settings?.speechRate === 1.0 ? 1.0 : 0.75,
             dailyGoalMinutes: data.daily_goal_minutes === 50 ? 50 : 30,
             viewMode: data.settings?.viewMode === 'list' ? 'list' : 'grid',
+            theme: data.settings?.theme === 'dark' ? 'dark' : 'light',
+            fontSize:
+              data.settings?.fontSize === 'sm' || data.settings?.fontSize === 'lg'
+                ? data.settings.fontSize
+                : 'md',
             previewUnlockAll: Boolean(data.settings?.previewUnlockAll),
             placementResult: data.settings?.placementResult ?? null,
             completedGrammarIds: Array.isArray(data.settings?.completedGrammarIds)
               ? data.settings.completedGrammarIds
               : [],
+            xp: typeof data.settings?.xp === 'number' && data.settings.xp >= 0 ? data.settings.xp : 0,
+            dailyXp:
+              savedDailyDate === today && typeof data.settings?.dailyXp === 'number'
+                ? data.settings.dailyXp
+                : 0,
+            dailyXpDate: today,
+            masteredWordIds: Array.isArray(data.settings?.masteredWordIds)
+              ? data.settings.masteredWordIds
+              : [],
+            customDecks: sanitizeDecks(data.settings?.customDecks),
           },
         };
         setState(cloudState);
@@ -256,6 +345,18 @@ export function useAppState(userId: string | null, displayName: string) {
     [displayName, pushStateToSupabase, userId]
   );
 
+  const applyXpDelta = (settings: AppState['settings'], amount: number): AppState['settings'] => {
+    if (amount <= 0) return settings;
+    const today = getTodayDateKey();
+    const baseDaily = settings.dailyXpDate === today ? settings.dailyXp : 0;
+    return {
+      ...settings,
+      xp: settings.xp + amount,
+      dailyXp: baseDaily + amount,
+      dailyXpDate: today,
+    };
+  };
+
   const getWeekRecord = useCallback(
     (weekId: string): WeekRecord => state.weekRecords[weekId] ?? EMPTY_WEEK_RECORD,
     [state.weekRecords]
@@ -290,12 +391,44 @@ export function useAppState(userId: string | null, displayName: string) {
     (result: PlacementResult) => {
       updateState((prev) => ({
         ...prev,
-        settings: {
-          ...prev.settings,
-          placementResult: result,
-          speechRate: result.level === 'A0' || result.level === 'A1' ? 0.75 : 1.0,
-        },
+        settings: applyXpDelta(
+          {
+            ...prev.settings,
+            placementResult: result,
+            speechRate: result.level === 'A0' || result.level === 'A1' ? 0.75 : 1.0,
+          },
+          prev.settings.placementResult ? 0 : 20
+        ),
       }));
+    },
+    [updateState]
+  );
+
+  const addXp = useCallback(
+    (amount: number) => {
+      if (amount <= 0) return;
+      updateState((prev) => ({
+        ...prev,
+        settings: applyXpDelta(prev.settings, amount),
+      }));
+    },
+    [updateState]
+  );
+
+  const markWordMastered = useCallback(
+    (wordId: string, mastered = true) => {
+      updateState((prev) => {
+        const exists = prev.settings.masteredWordIds.includes(wordId);
+        if (mastered && exists) return prev;
+        if (!mastered && !exists) return prev;
+        const nextIds = mastered
+          ? [...prev.settings.masteredWordIds, wordId]
+          : prev.settings.masteredWordIds.filter((id) => id !== wordId);
+        const nextSettings = mastered
+          ? applyXpDelta({ ...prev.settings, masteredWordIds: nextIds }, 5)
+          : { ...prev.settings, masteredWordIds: nextIds };
+        return { ...prev, settings: nextSettings };
+      });
     },
     [updateState]
   );
@@ -306,10 +439,13 @@ export function useAppState(userId: string | null, displayName: string) {
         if (prev.settings.completedGrammarIds.includes(lessonId)) return prev;
         return {
           ...prev,
-          settings: {
-            ...prev.settings,
-            completedGrammarIds: [...prev.settings.completedGrammarIds, lessonId],
-          },
+          settings: applyXpDelta(
+            {
+              ...prev.settings,
+              completedGrammarIds: [...prev.settings.completedGrammarIds, lessonId],
+            },
+            40
+          ),
         };
       });
     },
@@ -326,6 +462,7 @@ export function useAppState(userId: string | null, displayName: string) {
         if (existing.skillsDone[skill]) return prev;
         return {
           ...prev,
+          settings: applyXpDelta(prev.settings, 25),
           weekRecords: {
             ...prev.weekRecords,
             [weekId]: {
@@ -355,10 +492,12 @@ export function useAppState(userId: string | null, displayName: string) {
         };
         const bestScore = existing.bestScore === null ? score : Math.max(existing.bestScore, score);
         const newlyPassed = passed && !existing.passed;
+        const xpGain = passed ? (newlyPassed ? 80 : 40) : 15;
 
         return {
           ...prev,
           streakCount: newlyPassed ? prev.streakCount + 1 : prev.streakCount,
+          settings: applyXpDelta(prev.settings, xpGain),
           weekRecords: {
             ...prev.weekRecords,
             [week.id]: {
@@ -431,6 +570,33 @@ export function useAppState(userId: string | null, displayName: string) {
     [updateState]
   );
 
+  const setTheme = useCallback(
+    (theme: ThemeMode) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, theme },
+      }));
+    },
+    [updateState]
+  );
+
+  const toggleTheme = useCallback(() => {
+    updateState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, theme: prev.settings.theme === 'dark' ? 'light' : 'dark' },
+    }));
+  }, [updateState]);
+
+  const setFontSize = useCallback(
+    (fontSize: FontSize) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, fontSize },
+      }));
+    },
+    [updateState]
+  );
+
   const togglePreviewUnlockAll = useCallback(() => {
     updateState((prev) => ({
       ...prev,
@@ -438,12 +604,156 @@ export function useAppState(userId: string | null, displayName: string) {
     }));
   }, [updateState]);
 
+  // Custom Deck Management
+  const createCustomDeck = useCallback(
+    (input: { title: string; description: string; emoji: string; color: CustomDeck['color'] }) => {
+      const newDeck: CustomDeck = {
+        id: `deck-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        title: input.title.trim() || 'Bộ thẻ mới',
+        description: input.description.trim() || 'Bộ thẻ ôn tập cá nhân',
+        emoji: input.emoji || '📚',
+        color: input.color,
+        createdAt: new Date().toISOString(),
+        items: [],
+      };
+      updateState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          customDecks: [...prev.settings.customDecks, newDeck],
+        },
+      }));
+      return newDeck.id;
+    },
+    [updateState]
+  );
+
+  const renameCustomDeck = useCallback(
+    (deckId: string, title: string, description?: string) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          customDecks: prev.settings.customDecks.map((deck) =>
+            deck.id === deckId
+              ? {
+                  ...deck,
+                  title: title.trim() || deck.title,
+                  description: description !== undefined ? description.trim() : deck.description,
+                }
+              : deck
+          ),
+        },
+      }));
+    },
+    [updateState]
+  );
+
+  const deleteCustomDeck = useCallback(
+    (deckId: string) => {
+      if (deckId === DEFAULT_SAVED_DECK_ID) return;
+      updateState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          customDecks: prev.settings.customDecks.filter((d) => d.id !== deckId),
+        },
+      }));
+    },
+    [updateState]
+  );
+
+  const addCardToDeck = useCallback(
+    (deckId: string, card: VocabItem) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          customDecks: prev.settings.customDecks.map((deck) => {
+            if (deck.id !== deckId) return deck;
+            const duplicate = deck.items.some(
+              (x) => x.id === card.id || x.english.toLowerCase() === card.english.toLowerCase()
+            );
+            if (duplicate) return deck;
+            return { ...deck, items: [card, ...deck.items] };
+          }),
+        },
+      }));
+    },
+    [updateState]
+  );
+
+  const removeCardFromDeck = useCallback(
+    (deckId: string, cardId: string) => {
+      updateState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          customDecks: prev.settings.customDecks.map((deck) =>
+            deck.id === deckId
+              ? { ...deck, items: deck.items.filter((x) => x.id !== cardId) }
+              : deck
+          ),
+        },
+      }));
+    },
+    [updateState]
+  );
+
+  const toggleQuickSaveWord = useCallback(
+    (card: VocabItem) => {
+      updateState((prev) => {
+        const hasDefault = prev.settings.customDecks.some((d) => d.id === DEFAULT_SAVED_DECK_ID);
+        const decks = hasDefault
+          ? prev.settings.customDecks
+          : [...createDefaultDecks(), ...prev.settings.customDecks];
+        const nextDecks = decks.map((deck) => {
+          if (deck.id !== DEFAULT_SAVED_DECK_ID) return deck;
+          const exists = deck.items.some(
+            (x) => x.id === card.id || x.english.toLowerCase() === card.english.toLowerCase()
+          );
+          return exists
+            ? {
+                ...deck,
+                items: deck.items.filter(
+                  (x) => x.id !== card.id && x.english.toLowerCase() !== card.english.toLowerCase()
+                ),
+              }
+            : { ...deck, items: [card, ...deck.items] };
+        });
+        return {
+          ...prev,
+          settings: {
+            ...prev.settings,
+            customDecks: nextDecks,
+          },
+        };
+      });
+    },
+    [updateState]
+  );
+
+  const isWordSaved = useCallback(
+    (wordIdOrEnglish: string): boolean => {
+      const lower = wordIdOrEnglish.toLowerCase();
+      return state.settings.customDecks.some((deck) =>
+        deck.items.some((x) => x.id === wordIdOrEnglish || x.english.toLowerCase() === lower)
+      );
+    },
+    [state.settings.customDecks]
+  );
+
   const resetAllProgress = useCallback(() => {
     updateState((prev) => ({
       ...createInitialState(),
       settings: {
         ...createInitialState().settings,
         placementResult: prev.settings.placementResult,
+        theme: prev.settings.theme,
+        fontSize: prev.settings.fontSize,
+        showIPA: prev.settings.showIPA,
+        showVietPhonetic: prev.settings.showVietPhonetic,
+        customDecks: prev.settings.customDecks,
       },
     }));
   }, [updateState]);
@@ -460,6 +770,8 @@ export function useAppState(userId: string | null, displayName: string) {
     isWeekUnlocked,
     getCurrentWeek,
     savePlacementResult,
+    addXp,
+    markWordMastered,
     markGrammarDone,
     markWeekSkillDone,
     recordWeeklyQuiz,
@@ -468,7 +780,17 @@ export function useAppState(userId: string | null, displayName: string) {
     setSpeechRate,
     setDailyGoalMinutes,
     setViewMode,
+    setTheme,
+    toggleTheme,
+    setFontSize,
     togglePreviewUnlockAll,
+    createCustomDeck,
+    renameCustomDeck,
+    deleteCustomDeck,
+    addCardToDeck,
+    removeCardFromDeck,
+    toggleQuickSaveWord,
+    isWordSaved,
     resetAllProgress,
   };
 }
