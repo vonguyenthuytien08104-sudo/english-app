@@ -93,12 +93,12 @@ export function Sidebar({
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-sm">
             <MochiMascot mood="happy" size="xs" />
           </div>
-          <div className="leading-tight">
-            <span className="block font-display text-base font-black tracking-tight text-slate-900">
-              ForumFlash
+          <div className="min-w-0 leading-tight">
+            <span className="block truncate font-display text-sm font-black tracking-tight text-slate-900">
+              vnttien - EnglishForMe
             </span>
             <span className="block text-[10px] font-bold uppercase tracking-wider text-orange-600">
-              EnglishForMe
+              Học cùng Mochi
             </span>
           </div>
         </button>
@@ -138,10 +138,10 @@ export function Sidebar({
 
       {/* Navigation Groups */}
       <nav aria-label="Menu điều hướng chính" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {/* Group 1: ForumFlash & Ôn tập */}
+        {/* Group 1: Học vui cùng Mochi */}
         <div>
           <p className="mb-2 px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-            ForumFlash & Mochi
+            Học vui cùng Mochi
           </p>
           <div className="space-y-1">
             <button

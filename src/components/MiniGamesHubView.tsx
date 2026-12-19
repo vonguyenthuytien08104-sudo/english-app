@@ -157,7 +157,7 @@ export function MiniGamesHubView({
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-xs font-extrabold text-orange-700">
             <Gamepad2 className="h-3.5 w-3.5" />
-            <span>ForumFlash Arcade · Chơi vui nhớ lâu</span>
+            <span>Khu trò chơi Mochi · Chơi vui nhớ lâu</span>
           </div>
           <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             3 Mini-game Ôn từ cùng Mochi

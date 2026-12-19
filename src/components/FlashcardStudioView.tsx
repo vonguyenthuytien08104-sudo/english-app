@@ -304,7 +304,7 @@ export function FlashcardStudioView({
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-xs font-extrabold text-orange-700">
             <Layers className="h-3.5 w-3.5" />
-            ForumFlash Studio · Ôn thẻ & Bộ thẻ cá nhân
+            Studio Thẻ từ · Ôn thẻ & Bộ thẻ cá nhân
           </span>
           <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {studioTab === 'study' ? 'Ôn thẻ đa chế độ' : 'Bộ thẻ cá nhân của bạn'}

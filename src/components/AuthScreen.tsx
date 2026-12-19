@@ -97,7 +97,7 @@ export function AuthScreen({
         </div>
         <div>
           <span className="block font-display text-lg font-black tracking-tight text-slate-900">
-            ForumFlash · EnglishForMe
+            vnttien - EnglishForMe
           </span>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
             <Cloud className="h-3.5 w-3.5 text-orange-500" />
